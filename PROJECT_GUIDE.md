@@ -8,7 +8,7 @@ This guide provides a comprehensive breakdown of the Studyield Full-Stack platfo
 
 **Studyield** is an enterprise-grade AI-powered learning platform designed to help students retain information efficiently. It incorporates modern evidence-based learning techniques including Spaced Repetition Flashcards, Feynman Teach-Back Evaluations, Step-by-Step Multimodal Problem Solving, AI Exam Cloning, Deep Research Synthesis, and Adaptive Learning Paths.
 
-- **Frontend**: React 19.2, TypeScript 5.9, TailwindCSS 3.4, Vite 7.2 (Dev Server Port `5189`)
+- **Frontend**: React 19.2, TypeScript 5.9, TailwindCSS 3.4, Vite 8.2 (Dev Server Port `5189`)
 - **Backend**: Java 21/25, Spring Boot 3.4.2, Hibernate 6 ORM / JPA, Spring Security (JWT), Springdoc OpenAPI 2.8.5 (API Port `8080`, Context Path `/api`)
 - **Database**: MySQL 8.0+ / 26.7 (`studyield` DB, Port `3306`)
 
