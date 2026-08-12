@@ -1,0 +1,12 @@
+package com.studyield.backend.repository;
+
+import com.studyield.backend.entity.ProblemBookmark;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface ProblemBookmarkRepository extends JpaRepository<ProblemBookmark, UUID> {
+    List<ProblemBookmark> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    Optional<ProblemBookmark> findByUserIdAndSessionId(UUID userId, UUID sessionId);
+}

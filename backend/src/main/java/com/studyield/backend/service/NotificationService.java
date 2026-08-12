@@ -1,0 +1,42 @@
+package com.studyield.backend.service;
+
+import com.studyield.backend.entity.Notification;
+import com.studyield.backend.repository.NotificationRepository;
+import org.springframework.lang.NonNull;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+@SuppressWarnings("null")
+public class NotificationService {
+
+    private final NotificationRepository notificationRepository;
+
+    public NotificationService(NotificationRepository notificationRepository) {
+        this.notificationRepository = notificationRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Notification> getUserNotifications(@NonNull UUID userId) {
+        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    @Transactional
+    public Notification markAsRead(@NonNull UUID id) {
+        Notification n = notificationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Notification not found with ID: " + id));
+        n.setIsRead(true);
+        return Objects.requireNonNull(notificationRepository.save(n));
+    }
+
+    @Transactional
+    public void markAllAsRead(@NonNull UUID userId) {
+        List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        list.forEach(n -> n.setIsRead(true));
+        notificationRepository.saveAll(list);
+    }
+}

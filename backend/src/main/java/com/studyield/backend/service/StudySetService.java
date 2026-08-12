@@ -1,0 +1,72 @@
+package com.studyield.backend.service;
+
+import com.studyield.backend.dto.ContentDtos.CreateStudySetRequest;
+import com.studyield.backend.entity.StudySet;
+import com.studyield.backend.entity.User;
+import com.studyield.backend.repository.StudySetRepository;
+import com.studyield.backend.repository.UserRepository;
+import org.springframework.lang.NonNull;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+@SuppressWarnings("null")
+public class StudySetService {
+
+    private final StudySetRepository studySetRepository;
+    private final UserRepository userRepository;
+
+    public StudySetService(StudySetRepository studySetRepository, UserRepository userRepository) {
+        this.studySetRepository = studySetRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudySet> getUserStudySets(@NonNull UUID userId) {
+        return studySetRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public StudySet getStudySet(@NonNull UUID id) {
+        return studySetRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Study set not found with ID: " + id));
+    }
+
+    @Transactional
+    public StudySet createStudySet(@NonNull UUID userId, @NonNull CreateStudySetRequest req) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+
+        StudySet set = StudySet.builder()
+                .user(user)
+                .title(req.getTitle())
+                .description(req.getDescription())
+                .isPublic(req.getIsPublic() != null ? req.getIsPublic() : false)
+                .tagsJson(req.getTagsJson())
+                .coverImageUrl(req.getCoverImageUrl())
+                .build();
+
+        return Objects.requireNonNull(studySetRepository.save(set));
+    }
+
+    @Transactional
+    public StudySet updateStudySet(@NonNull UUID id, @NonNull CreateStudySetRequest req) {
+        StudySet set = getStudySet(id);
+        if (req.getTitle() != null) set.setTitle(req.getTitle());
+        if (req.getDescription() != null) set.setDescription(req.getDescription());
+        if (req.getIsPublic() != null) set.setIsPublic(req.getIsPublic());
+        if (req.getTagsJson() != null) set.setTagsJson(req.getTagsJson());
+        if (req.getCoverImageUrl() != null) set.setCoverImageUrl(req.getCoverImageUrl());
+
+        return Objects.requireNonNull(studySetRepository.save(set));
+    }
+
+    @Transactional
+    public void deleteStudySet(@NonNull UUID id) {
+        studySetRepository.deleteById(id);
+    }
+}
