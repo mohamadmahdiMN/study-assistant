@@ -1,3 +1,4 @@
+import { AiMarkdown } from '@/components/AiMarkdown';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,7 @@ export function ResearchReportPage() {
   const [copied, setCopied] = useState(false);
   const [citationStyle, setCitationStyle] = useState<'apa' | 'mla' | 'chicago'>('apa');
   const [includeSections, setIncludeSections] = useState<Record<string, boolean>>({});
+  const [regenerating, setRegenerating] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -62,6 +64,26 @@ export function ResearchReportPage() {
     }
   };
 
+  const handleRegenerate = async () => {
+    if (!id || regenerating) return;
+    setRegenerating(true);
+    try {
+      const data = await researchService.start(id);
+      setSession(data);
+      if (data.outline?.sections) {
+        const initial: Record<string, boolean> = {};
+        data.outline.sections.forEach((_s, i) => {
+          initial[`section-${i}`] = true;
+        });
+        setIncludeSections(initial);
+      }
+    } catch {
+      // Keep the current session on failure
+    } finally {
+      setRegenerating(false);
+    }
+  };
+
   const handleCopyText = async (text: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
@@ -71,6 +93,7 @@ export function ResearchReportPage() {
   const handleExportMarkdown = () => {
     if (!session) return;
     const outline = session.outline;
+    const sources = session.sources ?? [];
     let md = `# ${outline?.title || session.query}\n\n`;
 
     if (outline?.executiveSummary) {
@@ -87,9 +110,13 @@ export function ResearchReportPage() {
       });
     }
 
-    if (session.sources.length > 0) {
+    if ((!outline || outline.sections.length === 0) && session.synthesis) {
+      md += `${session.synthesis}\n\n`;
+    }
+
+    if (sources.length > 0) {
       md += `## Sources\n\n`;
-      session.sources.forEach((s, i) => {
+      sources.forEach((s, i) => {
         md += `[${i + 1}] ${s.title}${s.url ? ` - ${s.url}` : ''}\n`;
       });
     }
@@ -132,8 +159,11 @@ export function ResearchReportPage() {
   if (!session) return null;
 
   const outline = session.outline;
-  const kbSources = session.sources.filter((s) => s.type === 'knowledge_base');
-  const webSources = session.sources.filter((s) => s.type === 'web');
+  const sources = session.sources ?? [];
+  const kbSources = sources.filter((s) => s.type === 'knowledge_base');
+  const webSources = sources.filter((s) => s.type === 'web');
+  const hasContent =
+    (outline && outline.sections.length > 0) || (session.synthesis ?? '') !== '';
 
   return (
     <DashboardLayout>
@@ -185,7 +215,7 @@ export function ResearchReportPage() {
         >
           {[
             { key: 'report' as const, label: t('researchReport.report'), icon: FileText },
-            { key: 'sources' as const, label: t('researchReport.sourcesTab', { count: session.sources.length }), icon: List },
+            { key: 'sources' as const, label: t('researchReport.sourcesTab', { count: sources.length }), icon: List },
             { key: 'export' as const, label: t('researchReport.exportTab'), icon: Download },
           ].map((tab) => (
             <button
@@ -210,6 +240,23 @@ export function ResearchReportPage() {
             animate={{ opacity: 1, y: 0 }}
             className="flex gap-6"
           >
+            {!hasContent ? (
+              <div className="flex-1 bg-card rounded-2xl border border-border p-10 text-center">
+                <FileText className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-60" />
+                <p className="font-medium mb-1">{t('researchReport.emptyReport')}</p>
+                <p className="text-sm text-muted-foreground mb-5">
+                  {t('researchReport.emptyReportDesc')}
+                </p>
+                <Button
+                  onClick={handleRegenerate}
+                  disabled={regenerating}
+                  className="bg-green-500 hover:bg-green-600"
+                >
+                  {t('researchReport.regenerate')}
+                </Button>
+              </div>
+            ) : (
+            <>
             {/* Table of Contents Sidebar */}
             {outline && outline.sections.length > 2 && (
               <div className="hidden lg:block w-56 shrink-0">
@@ -254,8 +301,8 @@ export function ResearchReportPage() {
               {outline?.sections.map((sec, i) => (
                 <div key={i} id={`section-${i}`} className="bg-card rounded-2xl border border-border p-6">
                   <h2 className="text-lg font-bold mb-3">{sec.heading}</h2>
-                  <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {sec.content}
+                  <div className="text-sm text-muted-foreground leading-relaxed">
+                    <AiMarkdown text={sec.content} />
                   </div>
                   {sec.keyPoints.length > 0 && (
                     <div className="mt-4 pt-4 border-t border-border">
@@ -285,12 +332,14 @@ export function ResearchReportPage() {
               {/* Fallback: plain synthesis if no outline */}
               {!outline && session.synthesis && (
                 <div className="bg-card rounded-2xl border border-border p-6">
-                  <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {session.synthesis}
+                  <div className="text-sm text-muted-foreground leading-relaxed">
+                    <AiMarkdown text={session.synthesis} />
                   </div>
                 </div>
               )}
             </div>
+            </>
+            )}
           </motion.div>
         )}
 
@@ -313,7 +362,7 @@ export function ResearchReportPage() {
                     <SourceCard
                       key={i}
                       source={source}
-                      index={session.sources.indexOf(source)}
+                      index={sources.indexOf(source)}
                       onCopy={handleCopyText}
                       citationStyle={citationStyle}
                       formatCitation={formatCitation}
@@ -335,7 +384,7 @@ export function ResearchReportPage() {
                     <SourceCard
                       key={i}
                       source={source}
-                      index={session.sources.indexOf(source)}
+                      index={sources.indexOf(source)}
                       onCopy={handleCopyText}
                       citationStyle={citationStyle}
                       formatCitation={formatCitation}
@@ -345,7 +394,7 @@ export function ResearchReportPage() {
               </div>
             )}
 
-            {session.sources.length === 0 && (
+            {sources.length === 0 && (
               <div className="text-center py-12 text-muted-foreground">
                 <Globe className="w-12 h-12 mx-auto mb-3 opacity-50" />
                 <p>{t('researchReport.noSourcesFound')}</p>
@@ -402,10 +451,10 @@ export function ResearchReportPage() {
                   </button>
                 ))}
               </div>
-              {session.sources.length > 0 && (
+              {sources.length > 0 && (
                 <div className="mt-4 p-3 bg-muted/50 rounded-lg">
                   <p className="text-xs text-muted-foreground mb-2">{t('researchReport.preview')}</p>
-                  <p className="text-xs font-mono">{formatCitation(session.sources[0], 0)}</p>
+                  <p className="text-xs font-mono">{formatCitation(sources[0], 0)}</p>
                 </div>
               )}
             </div>

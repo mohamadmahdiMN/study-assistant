@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ public class QuizQuestion {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "quiz_id", nullable = false)
+    @JsonIgnore
     private Quiz quiz;
 
     @Column(columnDefinition = "TEXT", nullable = false)
@@ -48,6 +50,32 @@ public class QuizQuestion {
     public void setCorrectAnswer(Integer correctAnswer) { this.correctAnswer = correctAnswer; }
     public String getExplanation() { return explanation; }
     public void setExplanation(String explanation) { this.explanation = explanation; }
+    @jakarta.persistence.Transient
+    public String getQuizId() { return quiz != null && quiz.getId() != null ? quiz.getId().toString() : null; }
+    /** Frontend expects `question` and a parsed `options` array. */
+    @jakarta.persistence.Transient
+    public String getQuestion() { return questionText; }
+    @jakarta.persistence.Transient
+    public java.util.List<String> getOptions() {
+        try {
+            if (optionsJson == null || optionsJson.isBlank()) return java.util.List.of();
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode n = m.readTree(optionsJson);
+            if (n.isArray()) {
+                java.util.List<String> out = new java.util.ArrayList<>();
+                n.forEach(e -> out.add(e.asText()));
+                return out;
+            }
+        } catch (Exception ignored) {
+        }
+        return java.util.List.of();
+    }
+    /** 0-based index of the correct option, derived from correctAnswer. */
+    @jakarta.persistence.Transient
+    public int getCorrectAnswerIndex() {
+        if (correctAnswer == null) return 0;
+        return correctAnswer;
+    }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

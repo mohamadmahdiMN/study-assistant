@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,10 +14,12 @@ public class Quiz {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_set_id")
+    @JsonIgnore
     private StudySet studySet;
 
     @Column(nullable = false)
@@ -64,6 +67,18 @@ public class Quiz {
     public void setIsAiGenerated(Boolean isAiGenerated) { this.isAiGenerated = isAiGenerated; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    @jakarta.persistence.Transient
+    public String getUserId() { return user != null && user.getId() != null ? user.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public String getStudySetId() { return studySet != null && studySet.getId() != null ? studySet.getId().toString() : null; }
+    /** Set by QuizService after questions are generated so clients can show "10 questions". */
+    @jakarta.persistence.Transient
+    public int getQuestionCount() { return questionCountOverride != null ? questionCountOverride : 0; }
+    @jakarta.persistence.Transient
+    public void setQuestionCount(Integer questionCount) { this.questionCountOverride = questionCount; }
+    private Integer questionCountOverride;
+    @jakarta.persistence.Transient
+    public Integer getTimeLimit() { return timeLimitMinutes; }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

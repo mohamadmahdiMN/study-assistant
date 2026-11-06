@@ -211,13 +211,22 @@ export const FlashcardEditor = forwardRef<FlashcardEditorRef, FlashcardEditorPro
         if (aiDifficulty === 'hard') content += '\n\n[Instruction: Make questions challenging, requiring deep understanding.]';
 
         const res = await api.post(ENDPOINTS.ai.generateFlashcards, { content, count: aiCount });
-        const generated: DraftCard[] = res.data.flashcards.map((c: { front: string; back: string }) => ({
+        // Backend returns {flashcards:[{front,back}], count}; tolerate a bare array too.
+        const payload = res.data;
+        const raw: Array<{ front: string; back: string }> = Array.isArray(payload) ? payload : payload?.flashcards ?? [];
+        if (!raw.length) {
+          throw new Error('The AI returned no cards. Try different or longer source text.');
+        }
+        const generated: DraftCard[] = raw.map((c) => ({
           id: uid(), front: c.front, back: c.back, type: 'standard' as FlashcardType, source: 'ai' as const, selected: false,
         }));
         setCards((prev) => [...prev, ...generated]);
         setHasGenerated(true);
-      } catch {
-        setGenError(t('flashcardEditor.failedGenerate'));
+      } catch (err) {
+        const axiosErr = err as { response?: { data?: { message?: string } } };
+        const serverMsg = axiosErr?.response?.data?.message;
+        const msg = err instanceof Error && err.message ? err.message : serverMsg;
+        setGenError(msg || t('flashcardEditor.failedGenerate'));
       } finally {
         setIsGenerating(false);
       }

@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,6 +14,7 @@ public class ExamClone {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
     @Column(nullable = false)
@@ -82,6 +84,16 @@ public class ExamClone {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    @jakarta.persistence.Transient
+    public String getUserId() { return user != null && user.getId() != null ? user.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public String getSubject() { return targetExam; }
+    @jakarta.persistence.Transient
+    public String getStatus() { return "completed"; }
+    @jakarta.persistence.Transient
+    public int getGeneratedQuestionCount() { return totalQuestions != null ? totalQuestions : 0; }
+    @jakarta.persistence.Transient
+    public int getOriginalQuestionCount() { return 0; }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

@@ -6,6 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface StudySetRepository extends JpaRepository<StudySet, UUID> {
-    List<StudySet> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    List<StudySet> findByUser_IdOrderByCreatedAtDesc(UUID userId);
     List<StudySet> findByIsPublicTrueOrderByCreatedAtDesc();
 }

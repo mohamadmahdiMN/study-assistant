@@ -119,17 +119,18 @@ export function ResearchHistoryPage() {
           <div className="space-y-3">
             {sessions.map((session, idx) => {
               const status = statusConfig[session.status] || statusConfig.pending;
-              const kbCount = session.sources.filter((s) => s.type === 'knowledge_base').length;
-              const webCount = session.sources.filter((s) => s.type === 'web').length;
+              const sources = session.sources ?? [];
+              const kbCount = sources.filter((s) => s.type === 'knowledge_base').length;
+              const webCount = sources.filter((s) => s.type === 'web').length;
 
               return (
-                <motion.button
+                <motion.div
                   key={session.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.05 + idx * 0.03 }}
                   onClick={() => handleClick(session)}
-                  className="w-full bg-card rounded-2xl border border-border p-5 flex items-start gap-4 hover:border-muted-foreground/30 transition-colors text-left"
+                  className="w-full bg-card rounded-2xl border border-border p-5 flex items-start gap-4 hover:border-muted-foreground/30 transition-colors text-left cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center shrink-0 mt-0.5">
                     {session.status === 'completed' ? (
@@ -150,10 +151,12 @@ export function ResearchHistoryPage() {
                       </span>
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock className="w-3 h-3" />
-                        {new Date(session.createdAt).toLocaleDateString()}
+                        {session.createdAt
+                          ? new Date(session.createdAt).toLocaleDateString()
+                          : ''}
                       </span>
                     </div>
-                    {session.sources.length > 0 && (
+                    {sources.length > 0 && (
                       <div className="flex items-center gap-3 mt-2">
                         {kbCount > 0 && (
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -177,7 +180,7 @@ export function ResearchHistoryPage() {
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                </motion.button>
+                </motion.div>
               );
             })}
           </div>

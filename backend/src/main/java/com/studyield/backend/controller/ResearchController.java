@@ -50,4 +50,15 @@ public class ResearchController {
         UUID userId = extractUserId(token);
         return ResponseEntity.ok(researchService.createSession(userId, req));
     }
+
+    @PostMapping("/{id}/start")
+    public ResponseEntity<ResearchSession> startSession(@PathVariable @NonNull UUID id) {
+        return ResponseEntity.ok(researchService.startSession(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteSession(@PathVariable @NonNull UUID id) {
+        researchService.deleteSession(id);
+        return ResponseEntity.noContent().build();
+    }
 }

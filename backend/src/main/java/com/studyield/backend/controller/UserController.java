@@ -30,7 +30,11 @@ public class UserController {
     @NonNull
     private UUID extractUserId(String bearerToken) {
         if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            return Objects.requireNonNull(tokenProvider.getUserIdFromJWT(bearerToken.substring(7)));
+            String raw = bearerToken.substring(7).trim();
+            if (!raw.isEmpty() && !tokenProvider.validateToken(raw)) {
+                throw new IllegalArgumentException("Unauthorized");
+            }
+            return Objects.requireNonNull(tokenProvider.getUserIdFromJWT(raw));
         }
         throw new IllegalArgumentException("Unauthorized");
     }

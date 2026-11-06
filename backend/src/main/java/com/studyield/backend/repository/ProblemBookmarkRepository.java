@@ -7,6 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ProblemBookmarkRepository extends JpaRepository<ProblemBookmark, UUID> {
-    List<ProblemBookmark> findByUserIdOrderByCreatedAtDesc(UUID userId);
-    Optional<ProblemBookmark> findByUserIdAndSessionId(UUID userId, UUID sessionId);
+    List<ProblemBookmark> findByUser_IdOrderByCreatedAtDesc(UUID userId);
+    Optional<ProblemBookmark> findByUser_IdAndSession_Id(UUID userId, UUID sessionId);
 }

@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,6 +14,7 @@ public class StudySet {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
     @Column(nullable = false)
@@ -67,6 +69,32 @@ public class StudySet {
     public void setTagsJson(String tagsJson) { this.tagsJson = tagsJson; }
     public String getCoverImageUrl() { return coverImageUrl; }
     public void setCoverImageUrl(String coverImageUrl) { this.coverImageUrl = coverImageUrl; }
+    @jakarta.persistence.Transient
+    public String getUserId() { return user != null && user.getId() != null ? user.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public java.util.List<String> getTags() {
+        try {
+            if (tagsJson == null || tagsJson.isBlank()) return java.util.List.of();
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode n = m.readTree(tagsJson);
+            if (n.isArray()) {
+                java.util.List<String> out = new java.util.ArrayList<>();
+                n.forEach(e -> out.add(e.asText()));
+                return out;
+            }
+            if (n.isTextual()) return java.util.List.of(n.asText());
+        } catch (Exception ignored) {
+        }
+        return java.util.List.of();
+    }
+    @jakarta.persistence.Transient
+    public int getFlashcardsCount() { return 0; }
+    @jakarta.persistence.Transient
+    public int getDocumentsCount() { return 0; }
+    @jakarta.persistence.Transient
+    public String getExamDate() { return null; }
+    @jakarta.persistence.Transient
+    public String getExamSubject() { return null; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

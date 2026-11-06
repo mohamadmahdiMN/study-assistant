@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface TeachBackSessionRepository extends JpaRepository<TeachBackSession, UUID> {
-    List<TeachBackSession> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    List<TeachBackSession> findByUser_IdOrderByCreatedAtDesc(UUID userId);
 }

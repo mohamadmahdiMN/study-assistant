@@ -28,7 +28,7 @@ public class FlashcardService {
 
     @Transactional(readOnly = true)
     public List<Flashcard> getStudySetFlashcards(@NonNull UUID studySetId) {
-        return flashcardRepository.findByStudySetId(studySetId);
+        return flashcardRepository.findByStudySet_Id(studySetId);
     }
 
     @Transactional

@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,6 +14,7 @@ public class Flashcard {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_set_id", nullable = false)
+    @JsonIgnore
     private StudySet studySet;
 
     @Column(columnDefinition = "TEXT", nullable = false)
@@ -89,6 +91,29 @@ public class Flashcard {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    @jakarta.persistence.Transient
+    public String getStudySetId() { return studySet != null && studySet.getId() != null ? studySet.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public String getNotes() { return hint; }
+    @jakarta.persistence.Transient
+    public java.util.List<String> getTags() {
+        try {
+            if (tagsJson == null || tagsJson.isBlank()) return java.util.List.of();
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode n = m.readTree(tagsJson);
+            if (n.isArray()) {
+                java.util.List<String> out = new java.util.ArrayList<>();
+                n.forEach(e -> out.add(e.asText()));
+                return out;
+            }
+        } catch (Exception ignored) {
+        }
+        return java.util.List.of();
+    }
+    @jakarta.persistence.Transient
+    public int getDifficulty() { return 1; }
+    @jakarta.persistence.Transient
+    public int getInterval() { return intervalDays; }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

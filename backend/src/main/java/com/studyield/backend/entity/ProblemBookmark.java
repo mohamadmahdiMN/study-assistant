@@ -19,14 +19,22 @@ public class ProblemBookmark {
     @JoinColumn(name = "session_id", nullable = false)
     private ProblemSolvingSession session;
 
+    @Column(columnDefinition = "TEXT")
+    private String tagsJson = "[]";
+
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
     private LocalDateTime createdAt;
 
     public ProblemBookmark() {}
 
-    public ProblemBookmark(UUID id, User user, ProblemSolvingSession session, LocalDateTime createdAt) {
+    public ProblemBookmark(UUID id, User user, ProblemSolvingSession session, String tagsJson, String notes, LocalDateTime createdAt) {
         this.id = id;
         this.user = user;
         this.session = session;
+        this.tagsJson = tagsJson != null ? tagsJson : "[]";
+        this.notes = notes;
         this.createdAt = createdAt;
     }
 
@@ -41,6 +49,10 @@ public class ProblemBookmark {
     public void setUser(User user) { this.user = user; }
     public ProblemSolvingSession getSession() { return session; }
     public void setSession(ProblemSolvingSession session) { this.session = session; }
+    public String getTagsJson() { return tagsJson; }
+    public void setTagsJson(String tagsJson) { this.tagsJson = tagsJson; }
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
@@ -49,15 +61,19 @@ public class ProblemBookmark {
         private UUID id;
         private User user;
         private ProblemSolvingSession session;
+        private String tagsJson = "[]";
+        private String notes;
         private LocalDateTime createdAt;
 
         public Builder id(UUID id) { this.id = id; return this; }
         public Builder user(User user) { this.user = user; return this; }
         public Builder session(ProblemSolvingSession session) { this.session = session; return this; }
+        public Builder tagsJson(String tagsJson) { this.tagsJson = tagsJson; return this; }
+        public Builder notes(String notes) { this.notes = notes; return this; }
         public Builder createdAt(LocalDateTime createdAt) { this.createdAt = createdAt; return this; }
 
         public ProblemBookmark build() {
-            return new ProblemBookmark(id, user, session, createdAt);
+            return new ProblemBookmark(id, user, session, tagsJson, notes, createdAt);
         }
     }
 }

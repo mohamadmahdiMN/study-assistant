@@ -67,15 +67,22 @@ export const useFlashcardsStore = create<FlashcardsState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await flashcardsService.list(studySetId, params);
+      // The backend may return either a plain array or a {data, total, ...} page.
+      const items = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+          ? response.data
+          : [];
       set({
-        flashcards: response.data,
-        totalPages: response.totalPages,
-        currentPage: response.page,
-        total: response.total,
+        flashcards: items,
+        totalPages: (!Array.isArray(response) && response?.totalPages) || 1,
+        currentPage: (!Array.isArray(response) && response?.page) || 1,
+        total: (!Array.isArray(response) && response?.total) || items.length,
         isLoading: false,
       });
     } catch (error) {
       set({
+        flashcards: [],
         error: error instanceof Error ? error.message : 'Failed to fetch flashcards',
         isLoading: false,
       });

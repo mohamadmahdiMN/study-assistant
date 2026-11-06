@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,6 +14,7 @@ public class User {
 
     @Column(nullable = false, unique = true)
     private String email;
+    @JsonIgnore
     private String password;
 
     @Column(nullable = false)
@@ -22,7 +24,9 @@ public class User {
     private String avatarUrl;
 
     private String role = "user";
+    @JsonIgnore
     private String googleId;
+    @JsonIgnore
     private String appleId;
     private boolean emailVerified = false;
 

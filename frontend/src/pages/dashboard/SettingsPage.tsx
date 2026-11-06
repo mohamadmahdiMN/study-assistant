@@ -115,7 +115,7 @@ export function SettingsPage() {
                 onClick={(e) => { e.stopPropagation(); navigate('/dashboard/subscription'); }}
                 className="inline-block px-2 py-0.5 bg-green-500/10 text-green-500 rounded-full text-xs font-medium capitalize hover:bg-green-500/20 transition-colors"
               >
-                {user?.plan} Plan{user?.plan === 'free' ? ' — Upgrade' : ''}
+                {user?.plan} Plan{user?.plan === 'free' ? ' â€” Upgrade' : ''}
               </button>
               {levelInfo && stats && (
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gradient-to-r ${levelInfo.gradient} text-white`}>
@@ -181,7 +181,7 @@ export function SettingsPage() {
           transition={{ delay: 0.35 }}
           className="text-center text-xs text-muted-foreground mt-6"
         >
-          Studyield v1.0.0
+          Learnyx v1.0.0
         </motion.p>
       </div>
     </DashboardLayout>

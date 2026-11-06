@@ -3,15 +3,13 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Twitter,
   Github,
-  Linkedin,
-  Mail,
   ArrowRight,
   ArrowUp,
   Sparkles,
   Heart,
   Send,
+  Mail,
   CheckCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +18,6 @@ const footerLinks = {
   product: [
     { nameKey: 'footer.links.features', href: '/features' },
     { nameKey: 'footer.links.blog', href: '/blog' },
-    { nameKey: 'footer.links.tutorial', href: '/tutorial' },
     { nameKey: 'footer.links.aboutUs', href: '/about' },
     { nameKey: 'footer.links.contact', href: '/contact' },
   ],
@@ -37,10 +34,7 @@ const footerLinks = {
 };
 
 const socialLinks = [
-  { name: 'Twitter', icon: Twitter, href: 'https://twitter.com/studyield', color: 'hover:text-sky-500' },
-  { name: 'GitHub', icon: Github, href: 'https://github.com/studyield', color: 'hover:text-foreground' },
-  { name: 'LinkedIn', icon: Linkedin, href: 'https://linkedin.com/company/studyield', color: 'hover:text-blue-600' },
-  { name: 'Email', icon: Mail, href: 'mailto:hello@studyield.com', color: 'hover:text-green-500' },
+  { name: 'GitHub', icon: Github, href: 'https://github.com/mohamadmahdiMN', color: 'hover:text-foreground' },
 ];
 
 export function Footer() {
@@ -134,8 +128,8 @@ export function Footer() {
             {/* Brand */}
             <div className="col-span-2 md:col-span-3 lg:col-span-2">
               <Link to="/" className="inline-flex items-center gap-2.5 mb-5 group">
-                <img src="/logos/studyield-logo.png" alt="Studyield" className="w-10 h-10 object-contain transition-transform group-hover:scale-110" />
-                <span className="text-xl font-bold bg-gradient-to-r from-blue-600 via-cyan-500 to-purple-600 bg-clip-text text-transparent">Studyield</span>
+                <img src="/logos/Learnyx-logo.png" alt="Learnyx" className="w-10 h-10 object-contain transition-transform group-hover:scale-110" />
+                <span className="text-xl font-bold bg-gradient-to-r from-blue-600 via-cyan-500 to-purple-600 bg-clip-text text-transparent">Learnyx</span>
               </Link>
               <p className="text-muted-foreground text-sm mb-6 max-w-sm leading-relaxed">
                 {t('footer.brand.description')}

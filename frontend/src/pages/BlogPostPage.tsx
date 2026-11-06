@@ -432,7 +432,7 @@ export function BlogPostPage() {
                     )}
                     <div>
                       <p className="font-semibold text-sm">{post.authorName}</p>
-                      <p className="text-xs font-semibold bg-gradient-to-r from-blue-600 via-cyan-500 to-purple-600 bg-clip-text text-transparent">Studyield</p>
+                      <p className="text-xs font-semibold bg-gradient-to-r from-blue-600 via-cyan-500 to-purple-600 bg-clip-text text-transparent">Learnyx</p>
                     </div>
                   </div>
                   <Button
@@ -479,7 +479,7 @@ export function BlogPostPage() {
                   ))}
                 </div>
               )}
-              {/* Ratings & Reviews — Deskive style */}
+              {/* Ratings & Reviews â€” Deskive style */}
               <div className="mt-10 pt-8 border-t border-border">
                 <h3 className="text-xl font-bold mb-6">Ratings & Reviews</h3>
 
@@ -565,7 +565,7 @@ export function BlogPostPage() {
                             size="lg"
                           />
                           <span className="text-lg font-bold text-muted-foreground">
-                            {pendingRating > 0 ? pendingRating : '—'}<span className="text-sm font-normal">/5</span>
+                            {pendingRating > 0 ? pendingRating : 'â€”'}<span className="text-sm font-normal">/5</span>
                           </span>
                         </div>
 

@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ProblemSolvingSessionRepository extends JpaRepository<ProblemSolvingSession, UUID> {
-    List<ProblemSolvingSession> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    List<ProblemSolvingSession> findByUser_IdOrderByCreatedAtDesc(UUID userId);
 }

@@ -17,5 +17,18 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('recharts') || id.includes('d3-')) return 'charts';
+          if (id.includes('katex') || id.includes('react-markdown') || id.includes('remark-') || id.includes('dompurify')) return 'editor';
+          if (id.includes('framer-motion') || id.includes('lucide-react') || id.includes('sonner')) return 'ui';
+          if (id.includes('axios') || id.includes('@tanstack') || id.includes('zustand') || id.includes('i18next')) return 'data';
+          return 'vendor';
+        },
+      },
+    },
   },
 });

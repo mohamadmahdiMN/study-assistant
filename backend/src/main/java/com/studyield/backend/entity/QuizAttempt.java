@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,10 +14,12 @@ public class QuizAttempt {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "quiz_id", nullable = false)
+    @JsonIgnore
     private Quiz quiz;
 
     private Double scorePercentage;
@@ -53,6 +56,22 @@ public class QuizAttempt {
     public void setStartedAt(LocalDateTime startedAt) { this.startedAt = startedAt; }
     public LocalDateTime getCompletedAt() { return completedAt; }
     public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+    @jakarta.persistence.Transient
+    public String getUserId() { return user != null && user.getId() != null ? user.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public String getQuizId() { return quiz != null && quiz.getId() != null ? quiz.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public double getScore() { return scorePercentage != null ? scorePercentage : 0.0; }
+    /** Set by QuizService on submit so the client can render "8/10". */
+    @jakarta.persistence.Transient
+    public Integer getTotalQuestions() { return totalQuestionsOverride; }
+    @jakarta.persistence.Transient
+    public void setTotalQuestions(Integer totalQuestions) { this.totalQuestionsOverride = totalQuestions; }
+    private Integer totalQuestionsOverride;
+    @jakarta.persistence.Transient
+    public int getTimeSpent() { return 0; }
+    @jakarta.persistence.Transient
+    public LocalDateTime getCreatedAt() { return startedAt; }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

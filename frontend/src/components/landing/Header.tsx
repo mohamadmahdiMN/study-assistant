@@ -35,7 +35,6 @@ const features = [
 const navLinks = [
   { nameKey: 'nav.features', href: '/features', hasDropdown: true },
   { nameKey: 'nav.blog', href: '/blog' },
-  { nameKey: 'nav.tutorial', href: '/tutorial' },
   { nameKey: 'nav.about', href: '/about' },
   { nameKey: 'nav.contact', href: '/contact' },
 ];
@@ -86,9 +85,9 @@ export function Header() {
         <nav className="flex items-center justify-between h-16 lg:h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group">
-            <img src="/logos/studyield-logo.png" alt="Studyield" className="w-12 h-12 object-contain transition-transform group-hover:scale-110" />
+            <img src="/logos/Learnyx-logo.png" alt="Learnyx" className="w-12 h-12 object-contain transition-transform group-hover:scale-110" />
             <span className="text-xl font-bold bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text">
-              Studyield
+              Learnyx
             </span>
           </Link>
 

@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ResearchSessionRepository extends JpaRepository<ResearchSession, UUID> {
-    List<ResearchSession> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    List<ResearchSession> findByUser_IdOrderByCreatedAtDesc(UUID userId);
 }

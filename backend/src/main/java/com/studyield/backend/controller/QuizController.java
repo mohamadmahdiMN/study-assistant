@@ -76,6 +76,15 @@ public class QuizController {
         return ResponseEntity.ok(quizService.createQuiz(userId, req));
     }
 
+    /** Submit answers in the frontend's shape: {answers: [...], totalTimeSpent}. */
+    @PostMapping("/{id}/attempts/submit")
+    public ResponseEntity<QuizAttempt> submitAttemptAlias(@RequestHeader("Authorization") @NonNull String token,
+                                                          @PathVariable @NonNull UUID id,
+                                                          @RequestBody @NonNull SubmitQuizAttemptRequest req) {
+        UUID userId = extractUserId(token);
+        return ResponseEntity.ok(quizService.submitAttempt(userId, id, req));
+    }
+
     @PostMapping("/{id}/attempts")
     public ResponseEntity<QuizAttempt> submitAttempt(@RequestHeader("Authorization") @NonNull String token, @PathVariable @NonNull UUID id, @RequestBody @NonNull SubmitQuizAttemptRequest req) {
         UUID userId = extractUserId(token);

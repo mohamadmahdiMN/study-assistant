@@ -6,6 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface QuizRepository extends JpaRepository<Quiz, UUID> {
-    List<Quiz> findByUserIdOrderByCreatedAtDesc(UUID userId);
-    List<Quiz> findByStudySetId(UUID studySetId);
+    List<Quiz> findByUser_IdOrderByCreatedAtDesc(UUID userId);
+    List<Quiz> findByStudySet_Id(UUID studySetId);
 }

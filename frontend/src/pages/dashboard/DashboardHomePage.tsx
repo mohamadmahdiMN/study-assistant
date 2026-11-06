@@ -2,7 +2,21 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import Lottie from 'lottie-react';
+import LottieModule from 'lottie-react';
+
+/**
+ * The lottie-react CJS/ESM interop can resolve the default import to the
+ * module namespace object instead of the component (Vite pre-bundling),
+ * which crashes React with "Element type is invalid ... got: object".
+ * Unwrap defensively to the real component; null if unresolvable.
+ */
+const Lottie: React.ElementType | null = (() => {
+  const m = LottieModule as unknown as { default?: unknown };
+  const first = m?.default ?? m;
+  const second =
+    (first as { default?: unknown })?.default ?? first;
+  return typeof second === 'function' ? (second as React.ElementType) : null;
+})();
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudySetsStore } from '@/stores/useStudySetsStore';
 import { useGamificationStore } from '@/stores/useGamificationStore';
@@ -271,7 +285,7 @@ export function DashboardHomePage() {
                   : t('dashboard.readyToContinue')}
               </p>
             </div>
-            {lottieData && (
+            {lottieData && Lottie && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}

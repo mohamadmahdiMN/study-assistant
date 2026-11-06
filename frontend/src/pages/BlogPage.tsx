@@ -108,7 +108,7 @@ function BlogCard({ post, index, featured = false }: { post: BlogPost; index: nu
                   )}
                   <div className="text-sm">
                     <span className="font-medium">{post.authorName}</span>
-                    <span className="text-muted-foreground mx-1.5">·</span>
+                    <span className="text-muted-foreground mx-1.5">Â·</span>
                     <span className="text-muted-foreground">{formatDate(post.publishedAt)}</span>
                   </div>
                 </div>
@@ -292,7 +292,7 @@ export function BlogPage() {
               </h1>
               <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed mb-10">
                 Tips, guides, and deep dives on study techniques, AI-powered learning,
-                and getting the most out of Studyield.
+                and getting the most out of Learnyx.
               </p>
 
               {/* Search Bar */}

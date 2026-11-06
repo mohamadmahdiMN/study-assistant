@@ -29,10 +29,17 @@ export const useNotesStore = create<NotesState>((set) => ({
   fetchNotes: async (studySetId: string) => {
     set({ isLoading: true, error: null });
     try {
-      const notes = await notesService.list(studySetId);
+      const res = await notesService.list(studySetId);
+      // Tolerate plain arrays or {data: [...]} envelopes, and never store undefined.
+      const notes = Array.isArray(res)
+        ? res
+        : Array.isArray((res as unknown as { data?: Note[] })?.data)
+          ? (res as unknown as { data: Note[] }).data
+          : [];
       set({ notes, isLoading: false });
     } catch (error) {
       set({
+        notes: [],
         error: error instanceof Error ? error.message : 'Failed to fetch notes',
         isLoading: false,
       });

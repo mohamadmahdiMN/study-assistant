@@ -6,11 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useProblemSolverStore } from '@/stores/useProblemSolverStore';
 import { Spinner } from '@/components/ui/spinner';
 import { motion } from 'framer-motion';
-import api from '@/services/api';
-import { ENDPOINTS } from '@/config/api';
 import {
   Camera,
-  Mic,
   Upload,
   Sparkles,
   X,
@@ -47,11 +44,7 @@ export function ProblemInputPage() {
   const [showSubjectDropdown, setShowSubjectDropdown] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
 
   const handleImageUpload = useCallback((file: File) => {
     setUploadedImage(file);
@@ -80,56 +73,6 @@ export function ProblemInputPage() {
     setUploadedImage(null);
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const handleVoiceInput = async () => {
-    if (isRecording) {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-
-      mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        if (audioBlob.size === 0) return;
-
-        setIsTranscribing(true);
-        try {
-          const formData = new FormData();
-          formData.append('file', audioBlob, 'recording.webm');
-          const res = await api.post(ENDPOINTS.content.extractAudio, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          });
-          const transcribed = res.data?.text?.trim();
-          if (transcribed) {
-            setProblemText((prev) => (prev ? prev + ' ' + transcribed : transcribed));
-          }
-        } catch {
-          clearError();
-          useProblemSolverStore.setState({ error: t('problemInput.transcribeError') });
-        } finally {
-          setIsTranscribing(false);
-        }
-      };
-
-      mediaRecorder.start();
-      setIsRecording(true);
-    } catch {
-      clearError();
-      useProblemSolverStore.setState({ error: t('problemInput.micDenied') });
-    }
   };
 
   const handleSolve = async () => {
@@ -297,24 +240,6 @@ export function ProblemInputPage() {
             >
               <Camera className="w-4 h-4 text-blue-500" />
               {t('problemInput.scan')}
-            </button>
-            <button
-              onClick={handleVoiceInput}
-              disabled={isTranscribing}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors border ${
-                isRecording
-                  ? 'bg-red-500/10 border-red-500/30 text-red-500'
-                  : isTranscribing
-                    ? 'bg-orange-500/10 border-orange-500/30 text-orange-500 opacity-70'
-                    : 'bg-muted/50 border-border hover:bg-muted'
-              }`}
-            >
-              {isTranscribing ? (
-                <Spinner size="sm" className="w-4 h-4" />
-              ) : (
-                <Mic className={`w-4 h-4 ${isRecording ? 'text-red-500 animate-pulse' : 'text-orange-500'}`} />
-              )}
-              {isRecording ? t('problemInput.stop') : isTranscribing ? t('problemInput.transcribing') : t('problemInput.voice')}
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}

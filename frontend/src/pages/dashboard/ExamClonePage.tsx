@@ -189,19 +189,6 @@ export default function ExamClonePage() {
               <p className="text-xs text-muted-foreground">{t('examClone.achievements')}</p>
             </div>
           </button>
-
-          <button
-            onClick={() => navigate('/dashboard/exam-clone/leaderboard')}
-            className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-purple-500/50 transition-all group"
-          >
-            <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors">
-              <BarChart3 className="w-5 h-5 text-purple-500" />
-            </div>
-            <div className="text-left">
-              <p className="font-medium text-sm">{t('leaderboard.title')}</p>
-              <p className="text-xs text-muted-foreground">{t('examClone.rankings')}</p>
-            </div>
-          </button>
         </div>
 
         {/* Review Queue Notification */}
@@ -540,7 +527,9 @@ function UploadExamModal({
   const [file, setFile] = useState<File | null>(null);
   const [examText, setExamText] = useState('');
   const [uploadMode, setUploadMode] = useState<'file' | 'text'>('file');
+  const [questionCount, setQuestionCount] = useState(10);
   const [isUploading, setIsUploading] = useState(false);
+  const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
@@ -554,7 +543,7 @@ function UploadExamModal({
       return;
     }
 
-    if (uploadMode === 'text' && !examText.trim()) {
+    if (uploadMode === 'text' && examText.trim().length < 50) {
       setError(t('examClone.upload.errorText'));
       return;
     }
@@ -563,35 +552,53 @@ function UploadExamModal({
     setError(null);
 
     try {
-      // First create the exam clone
+      const count = Math.min(Math.max(questionCount || 10, 3), 20);
+
+      if (uploadMode === 'text') {
+        // Step 1 (only step): create — the backend generates the quiz from examText.
+        setStage(t('examClone.upload.generating'));
+        const createResponse = await api.post<ExamClone>(ENDPOINTS.examClone.list, {
+          title: title.trim(),
+          subject: subject.trim() || undefined,
+          examText: examText.trim(),
+          questionCount: count,
+        });
+        onSuccess(createResponse.data);
+        return;
+      }
+
+      // File mode: Step 1 — create a shell exam (generation deferred until PDF text is extracted).
+      setStage(t('examClone.upload.uploadingFile'));
       const createResponse = await api.post<ExamClone>(ENDPOINTS.examClone.list, {
-        title,
-        subject: subject || undefined,
-        examText: uploadMode === 'text' ? examText : undefined,
+        title: title.trim(),
+        subject: subject.trim() || undefined,
+        questionCount: count,
+        deferGeneration: true,
       });
 
       const examClone = createResponse.data;
 
-      // If file mode, upload the file
-      if (uploadMode === 'file' && file) {
-        const formData = new FormData();
-        formData.append('file', file);
+      // Step 2 — upload the PDF; the backend extracts its text and generates the quiz from it.
+      setStage(t('examClone.upload.generating'));
+      const formData = new FormData();
+      formData.append('file', file as File);
 
-        await api.post(ENDPOINTS.examClone.upload(examClone.id), formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+      await api.post(ENDPOINTS.examClone.upload(examClone.id), formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 180000,
+      });
 
-        // Fetch updated exam data (status may have changed to 'completed')
-        const updatedResponse = await api.get<ExamClone>(ENDPOINTS.examClone.get(examClone.id));
-        onSuccess(updatedResponse.data);
-      } else {
-        onSuccess(examClone);
-      }
-    } catch (err) {
+      // Step 3 — fetch the exam with its generated questions.
+      const updatedResponse = await api.get<ExamClone>(ENDPOINTS.examClone.get(examClone.id));
+      onSuccess(updatedResponse.data);
+    } catch (err: unknown) {
       console.error('Failed to upload exam:', err);
-      setError(t('examClone.upload.errorUpload'));
+      const serverMessage =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(serverMessage || t('examClone.upload.errorUpload'));
     } finally {
       setIsUploading(false);
+      setStage(null);
     }
   };
 
@@ -685,6 +692,23 @@ function UploadExamModal({
             </div>
           </div>
 
+          {/* Question count */}
+          <div>
+            <label className="block text-sm font-medium mb-1.5">{t('examClone.upload.questionCount')}</label>
+            <select
+              value={questionCount}
+              onChange={(e) => setQuestionCount(Number(e.target.value))}
+              disabled={isUploading}
+              className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+            >
+              {[5, 8, 10, 15, 20].map((n) => (
+                <option key={n} value={n}>
+                  {t('examClone.upload.nQuestions', { count: n })}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* File Upload */}
           {uploadMode === 'file' && (
             <div>
@@ -763,7 +787,7 @@ function UploadExamModal({
             {isUploading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {t('examClone.upload.uploading')}
+                {stage || t('examClone.upload.uploading')}
               </>
             ) : (
               <>

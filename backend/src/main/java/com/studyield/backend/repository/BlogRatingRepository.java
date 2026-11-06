@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface BlogRatingRepository extends JpaRepository<BlogRating, UUID> {
     List<BlogRating> findByPostId(UUID postId);
-    Optional<BlogRating> findByPostIdAndUserId(UUID postId, UUID userId);
+    Optional<BlogRating> findByPostIdAndUser_Id(UUID postId, UUID userId);
 }

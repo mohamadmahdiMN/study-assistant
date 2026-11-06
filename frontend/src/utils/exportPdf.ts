@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
+import { cleanAiText, cleanOptionText, normalizeDifficulty } from './examClone';
 
 interface ExamQuestion {
   id: string;
@@ -70,7 +71,8 @@ export function exportQuestionsToPdf(
 
   const difficultyCount = questions.reduce(
     (acc, q) => {
-      acc[q.difficulty] = (acc[q.difficulty] || 0) + 1;
+      const d = normalizeDifficulty(q.difficulty);
+      acc[d] = (acc[d] || 0) + 1;
       return acc;
     },
     {} as Record<string, number>
@@ -89,6 +91,14 @@ export function exportQuestionsToPdf(
 
   // Questions
   questions.forEach((question, index) => {
+    const cleanQ = cleanAiText(question.question, { ending: '?', maxLength: 300 });
+    const cleanOpts = (question.options ?? []).map((o) => cleanOptionText(o));
+    const cleanAnswer = cleanOptionText(question.correctAnswer);
+    const cleanExplanation = question.explanation
+      ? cleanAiText(question.explanation, { ending: '.', maxLength: 400 })
+      : '';
+    const difficulty = normalizeDifficulty(question.difficulty);
+    const topic = cleanAiText(question.topic ?? '', { ending: 'none', maxLength: 80 });
     // Check if we need a new page
     if (yPos > 260) {
       doc.addPage();
@@ -102,24 +112,24 @@ export function exportQuestionsToPdf(
 
     // Difficulty badge
     const diffColor =
-      question.difficulty === 'easy'
+      difficulty === 'easy'
         ? [34, 197, 94]
-        : question.difficulty === 'medium'
+        : difficulty === 'medium'
         ? [245, 158, 11]
         : [239, 68, 68];
     doc.setFillColor(diffColor[0], diffColor[1], diffColor[2]);
     doc.roundedRect(margin + 60, yPos - 5, 25, 7, 2, 2, 'F');
     doc.setFontSize(8);
     doc.setTextColor(255, 255, 255);
-    doc.text(question.difficulty, margin + 62, yPos);
+    doc.text(difficulty, margin + 62, yPos);
     doc.setTextColor(0, 0, 0);
 
     // Topic
-    if (question.topic) {
+    if (topic) {
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(128, 128, 128);
-      doc.text(`[${question.topic}]`, margin + 90, yPos);
+      doc.text(`[${topic}]`, margin + 90, yPos);
       doc.setTextColor(0, 0, 0);
     }
 
@@ -128,20 +138,20 @@ export function exportQuestionsToPdf(
     // Question text
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    const questionLines = doc.splitTextToSize(question.question, pageWidth - margin * 2);
+    const questionLines = doc.splitTextToSize(cleanQ, pageWidth - margin * 2);
     doc.text(questionLines, margin, yPos);
     yPos += questionLines.length * 5 + 5;
 
     // Options (for MCQ)
-    if (question.options && question.options.length > 0) {
-      question.options.forEach((opt, i) => {
+    if (cleanOpts.length > 0) {
+      cleanOpts.forEach((opt, i) => {
         if (yPos > 270) {
           doc.addPage();
           yPos = 20;
         }
 
         const letter = String.fromCharCode(65 + i);
-        const isCorrect = opt === question.correctAnswer;
+        const isCorrect = opt === cleanAnswer;
 
         if (options.includeAnswers && isCorrect) {
           doc.setFillColor(220, 252, 231);
@@ -162,7 +172,7 @@ export function exportQuestionsToPdf(
     }
 
     // Correct answer (for non-MCQ or if answers included)
-    if (options.includeAnswers && (!question.options || question.options.length === 0)) {
+    if (options.includeAnswers && cleanOpts.length === 0) {
       if (yPos > 270) {
         doc.addPage();
         yPos = 20;
@@ -170,14 +180,14 @@ export function exportQuestionsToPdf(
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(34, 197, 94);
-      doc.text(`Answer: ${question.correctAnswer}`, margin, yPos);
+      doc.text(`Answer: ${cleanAnswer}`, margin, yPos);
       doc.setTextColor(0, 0, 0);
       doc.setFont('helvetica', 'normal');
       yPos += 7;
     }
 
     // Explanation
-    if (options.includeExplanations && question.explanation) {
+    if (options.includeExplanations && cleanExplanation) {
       if (yPos > 260) {
         doc.addPage();
         yPos = 20;
@@ -187,7 +197,7 @@ export function exportQuestionsToPdf(
       doc.text('Explanation:', margin, yPos);
       yPos += 5;
       doc.setTextColor(100, 100, 100);
-      const explanationLines = doc.splitTextToSize(question.explanation, pageWidth - margin * 2);
+      const explanationLines = doc.splitTextToSize(cleanExplanation, pageWidth - margin * 2);
       doc.text(explanationLines, margin, yPos);
       yPos += explanationLines.length * 4 + 3;
       doc.setTextColor(0, 0, 0);
@@ -212,10 +222,13 @@ export function exportQuestionsToPdf(
     yPos += 15;
 
     // Create answer table
-    const tableData = questions.map((q, i) => [
-      `${i + 1}`,
-      q.correctAnswer.length > 50 ? q.correctAnswer.substring(0, 50) + '...' : q.correctAnswer,
-    ]);
+    const tableData = questions.map((q, i) => {
+      const a = cleanOptionText(q.correctAnswer);
+      return [
+        `${i + 1}`,
+        a.length > 50 ? a.substring(0, 50) + '...' : a,
+      ];
+    });
 
     doc.autoTable({
       startY: yPos,
@@ -238,7 +251,7 @@ export function exportQuestionsToPdf(
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
     doc.text(
-      `Page ${i} of ${pageCount} | Generated by Studyield`,
+      `Page ${i} of ${pageCount} | Generated by Learnyx`,
       pageWidth / 2,
       doc.internal.pageSize.getHeight() - 10,
       { align: 'center' }

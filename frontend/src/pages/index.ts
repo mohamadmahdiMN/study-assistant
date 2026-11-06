@@ -9,7 +9,6 @@ export { FAQPage } from './FAQPage';
 export { CookiesPage } from './CookiesPage';
 export { DataDeletionPage } from './DataDeletionPage';
 export { SitemapPage } from './SitemapPage';
-export { TutorialPage } from './TutorialPage';
 export { BlogPage } from './BlogPage';
 export { BlogPostPage } from './BlogPostPage';
 export { LoginPage } from './LoginPage';

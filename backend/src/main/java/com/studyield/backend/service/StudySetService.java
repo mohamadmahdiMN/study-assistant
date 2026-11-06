@@ -27,7 +27,7 @@ public class StudySetService {
 
     @Transactional(readOnly = true)
     public List<StudySet> getUserStudySets(@NonNull UUID userId) {
-        return studySetRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return studySetRepository.findByUser_IdOrderByCreatedAtDesc(userId);
     }
 
     @Transactional(readOnly = true)

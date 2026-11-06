@@ -1,3 +1,4 @@
+import { AiMarkdown } from '@/components/AiMarkdown';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -132,7 +133,7 @@ function MessageBubble({
 
   const renderContent = () => {
     if (!message.citations?.length) {
-      return <span className="whitespace-pre-wrap">{message.content}</span>;
+      return <AiMarkdown text={message.content} compact />;
     }
 
     // Replace citation markers [1], [2] etc with clickable badges
@@ -153,7 +154,7 @@ function MessageBubble({
           );
         }
       }
-      return <span key={i} className="whitespace-pre-wrap">{part}</span>;
+      return <AiMarkdown key={i} text={part} compact />;
     });
   };
 
@@ -475,10 +476,15 @@ export function ChatPage() {
                   </div>
                 ) : (
                   conversations.map((conv) => (
-                    <button
+                    <div
                       key={conv.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleSelectConversation(conv)}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors group flex items-center gap-2 ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') handleSelectConversation(conv);
+                      }}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors group flex items-center gap-2 cursor-pointer ${
                         currentConversation?.id === conv.id
                           ? 'bg-green-500/10 text-green-600 dark:text-green-400'
                           : 'hover:bg-muted text-foreground'
@@ -492,7 +498,7 @@ export function ChatPage() {
                       >
                         <X className="w-3 h-3 text-red-500" />
                       </button>
-                    </button>
+                    </div>
                   ))
                 )}
               </div>

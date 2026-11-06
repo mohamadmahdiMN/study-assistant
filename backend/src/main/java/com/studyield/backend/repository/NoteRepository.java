@@ -6,5 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface NoteRepository extends JpaRepository<Note, UUID> {
-    List<Note> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    List<Note> findByUser_IdOrderByCreatedAtDesc(UUID userId);
+    List<Note> findByStudySet_IdOrderByCreatedAtDesc(UUID studySetId);
 }

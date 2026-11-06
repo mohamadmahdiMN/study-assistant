@@ -1,9 +1,11 @@
 package com.studyield.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.UUID;
 
 public class TeachBackDtos {
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CreateTeachBackRequest {
         private String topic;
         private String referenceContent;
@@ -24,11 +26,21 @@ public class TeachBackDtos {
         public void setStudySetId(UUID studySetId) { this.studySetId = studySetId; }
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class SubmitTeachBackRequest {
         private String userExplanation;
+        private String explanation;
+        private String difficultyLevel;
         public SubmitTeachBackRequest() {}
         public SubmitTeachBackRequest(String userExplanation) { this.userExplanation = userExplanation; }
-        public String getUserExplanation() { return userExplanation; }
+        public String getUserExplanation() {
+            if (userExplanation != null && !userExplanation.isBlank()) return userExplanation;
+            return explanation;
+        }
         public void setUserExplanation(String userExplanation) { this.userExplanation = userExplanation; }
+        public String getExplanation() { return explanation; }
+        public void setExplanation(String explanation) { this.explanation = explanation; }
+        public String getDifficultyLevel() { return difficultyLevel; }
+        public void setDifficultyLevel(String difficultyLevel) { this.difficultyLevel = difficultyLevel; }
     }
 }

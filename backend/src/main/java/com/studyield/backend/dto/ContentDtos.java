@@ -1,15 +1,20 @@
 package com.studyield.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.UUID;
 
 public class ContentDtos {
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CreateStudySetRequest {
         private String title;
         private String description;
         private Boolean isPublic;
+        private Object tags;
         private String tagsJson;
         private String coverImageUrl;
+        private String examDate;
+        private String examSubject;
 
         public CreateStudySetRequest() {}
         public CreateStudySetRequest(String title, String description, Boolean isPublic, String tagsJson, String coverImageUrl) {
@@ -26,16 +31,41 @@ public class ContentDtos {
         public void setDescription(String description) { this.description = description; }
         public Boolean getIsPublic() { return isPublic; }
         public void setIsPublic(Boolean isPublic) { this.isPublic = isPublic; }
-        public String getTagsJson() { return tagsJson; }
+        /** Accepts ["a","b"] or "[\"a\",\"b\"]" — the entity always stores a JSON string. */
+        public String getTagsJson() {
+            if (tagsJson != null) {
+                return tagsJson;
+            }
+            if (tags instanceof java.util.List<?> list) {
+                StringBuilder sb = new StringBuilder("[");
+                boolean first = true;
+                for (Object t : list) {
+                    if (!first) sb.append(",");
+                    sb.append("\"").append(t.toString().replace("\"", "'")).append("\"");
+                    first = false;
+                }
+                sb.append("]");
+                return sb.toString();
+            }
+            return "[]";
+        }
         public void setTagsJson(String tagsJson) { this.tagsJson = tagsJson; }
+        public Object getTags() { return tags; }
+        public void setTags(Object tags) { this.tags = tags; }
         public String getCoverImageUrl() { return coverImageUrl; }
         public void setCoverImageUrl(String coverImageUrl) { this.coverImageUrl = coverImageUrl; }
+        public String getExamDate() { return examDate; }
+        public void setExamDate(String examDate) { this.examDate = examDate; }
+        public String getExamSubject() { return examSubject; }
+        public void setExamSubject(String examSubject) { this.examSubject = examSubject; }
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CreateFlashcardRequest {
         private String front;
         private String back;
         private String notes;
+        private Object tags;
         private String tagsJson;
 
         public CreateFlashcardRequest() {}
@@ -52,10 +82,30 @@ public class ContentDtos {
         public void setBack(String back) { this.back = back; }
         public String getNotes() { return notes; }
         public void setNotes(String notes) { this.notes = notes; }
-        public String getTagsJson() { return tagsJson; }
+        /** Accepts ["a","b"] or "[\"a\",\"b\"]" — the entity always stores a JSON string. */
+        public String getTagsJson() {
+            if (tagsJson != null) {
+                return tagsJson;
+            }
+            if (tags instanceof java.util.List<?> list) {
+                StringBuilder sb = new StringBuilder("[");
+                boolean first = true;
+                for (Object t : list) {
+                    if (!first) sb.append(",");
+                    sb.append("\"").append(t.toString().replace("\"", "'")).append("\"");
+                    first = false;
+                }
+                sb.append("]");
+                return sb.toString();
+            }
+            return "[]";
+        }
         public void setTagsJson(String tagsJson) { this.tagsJson = tagsJson; }
+        public Object getTags() { return tags; }
+        public void setTags(Object tags) { this.tags = tags; }
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ReviewFlashcardRequest {
         private Integer rating;
         private Integer difficulty;
@@ -72,12 +122,19 @@ public class ContentDtos {
         public void setDifficulty(Integer difficulty) { this.difficulty = difficulty; }
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CreateNoteRequest {
         private UUID studySetId;
+        private Object studySet;
         private String title;
         private String content;
         private Boolean isPinned;
+        private Object tags;
         private String tagsJson;
+        private String color;
+        private String summary;
+        private String sourceType;
+        private String sourceUrl;
 
         public CreateNoteRequest() {}
         public CreateNoteRequest(UUID studySetId, String title, String content, Boolean isPinned, String tagsJson) {
@@ -88,7 +145,19 @@ public class ContentDtos {
             this.tagsJson = tagsJson;
         }
 
-        public UUID getStudySetId() { return studySetId; }
+        public UUID getStudySetId() {
+            if (studySetId != null) {
+                return studySetId;
+            }
+            if (studySet instanceof String s && !s.isBlank()) {
+                try {
+                    return UUID.fromString(s);
+                } catch (IllegalArgumentException ignored) {
+                    return null;
+                }
+            }
+            return null;
+        }
         public void setStudySetId(UUID studySetId) { this.studySetId = studySetId; }
         public String getTitle() { return title; }
         public void setTitle(String title) { this.title = title; }
@@ -96,8 +165,35 @@ public class ContentDtos {
         public void setContent(String content) { this.content = content; }
         public Boolean getIsPinned() { return isPinned; }
         public void setIsPinned(Boolean isPinned) { this.isPinned = isPinned; }
-        public String getTagsJson() { return tagsJson; }
+        /** Accepts ["a","b"] or "[\"a\",\"b\"]" — the entity always stores a JSON string. */
+        public String getTagsJson() {
+            if (tagsJson != null) {
+                return tagsJson;
+            }
+            if (tags instanceof java.util.List<?> list) {
+                StringBuilder sb = new StringBuilder("[");
+                boolean first = true;
+                for (Object t : list) {
+                    if (!first) sb.append(",");
+                    sb.append("\"").append(t.toString().replace("\"", "'")).append("\"");
+                    first = false;
+                }
+                sb.append("]");
+                return sb.toString();
+            }
+            return "[]";
+        }
         public void setTagsJson(String tagsJson) { this.tagsJson = tagsJson; }
+        public Object getTags() { return tags; }
+        public void setTags(Object tags) { this.tags = tags; }
+        public String getColor() { return color; }
+        public void setColor(String color) { this.color = color; }
+        public String getSummary() { return summary; }
+        public void setSummary(String summary) { this.summary = summary; }
+        public String getSourceType() { return sourceType; }
+        public void setSourceType(String sourceType) { this.sourceType = sourceType; }
+        public String getSourceUrl() { return sourceUrl; }
+        public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
     }
 
     public static class ExtractContentRequest {

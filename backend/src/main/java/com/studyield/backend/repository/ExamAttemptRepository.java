@@ -6,6 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, UUID> {
-    List<ExamAttempt> findByUserIdOrderByStartedAtDesc(UUID userId);
-    List<ExamAttempt> findByExamCloneIdOrderByStartedAtDesc(UUID examCloneId);
+    List<ExamAttempt> findByUser_IdOrderByStartedAtDesc(UUID userId);
+    List<ExamAttempt> findByExamClone_IdOrderByStartedAtDesc(UUID examCloneId);
 }

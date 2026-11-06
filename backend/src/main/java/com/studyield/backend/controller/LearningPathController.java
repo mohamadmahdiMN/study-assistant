@@ -50,4 +50,21 @@ public class LearningPathController {
         UUID userId = extractUserId(token);
         return ResponseEntity.ok(learningPathService.createPath(userId, req));
     }
+
+    @PostMapping("/generate")
+    public ResponseEntity<LearningPath> generatePath(@RequestHeader("Authorization") @NonNull String token, @RequestBody @NonNull CreateLearningPathRequest req) {
+        UUID userId = extractUserId(token);
+        return ResponseEntity.ok(learningPathService.generatePath(userId, req));
+    }
+
+    @PostMapping("/{id}/steps/{stepId}/complete")
+    public ResponseEntity<LearningPath> completeStep(@PathVariable @NonNull UUID id, @PathVariable @NonNull String stepId) {
+        return ResponseEntity.ok(learningPathService.completeStep(id, stepId));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletePath(@PathVariable @NonNull UUID id) {
+        learningPathService.deletePath(id);
+        return ResponseEntity.noContent().build();
+    }
 }

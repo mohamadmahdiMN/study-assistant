@@ -18,10 +18,10 @@ public class OpenApiConfig {
         final String securitySchemeName = "bearerAuth";
         return new OpenAPI()
                 .info(new Info()
-                        .title("Studyield REST API")
+                        .title("Learnyx REST API")
                         .version("1.0.0")
-                        .description("Swagger OpenAPI documentation for the Studyield AI-Powered Learning Platform backend.")
-                        .contact(new Contact().name("Studyield Engineering Team"))
+                        .description("Swagger OpenAPI documentation for the Learnyx AI-Powered Learning Platform backend.")
+                        .contact(new Contact().name("Learnyx Engineering Team"))
                         .license(new License().name("MIT License")))
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new Components()

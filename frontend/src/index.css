@@ -57,7 +57,61 @@
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+  /* Persian (RTL) font stack — system fonts with full Arabic-script coverage */
+  html[dir="rtl"] body {
+    font-family: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  /* Flip directional spacing helpers that Tailwind LTR utilities miss */
+  html[dir="rtl"] .space-x-reverse-fix > :not([hidden]) ~ :not([hidden]) {
+    --tw-space-x-reverse: 1;
+  }
 }
+
+/* ── AI answer rendering (AiMarkdown) ───────────────────────────── */
+.ai-markdown > *:first-child { margin-top: 0; }
+.ai-markdown > *:last-child { margin-bottom: 0; }
+/* Unordered lists: green bullet */
+.ai-markdown .ai-ul > li {
+  position: relative;
+  padding-inline-start: 1.15rem;
+}
+.ai-markdown .ai-ul > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.1rem;
+  top: 0.85rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+}
+/* Ordered lists: numbered circles */
+.ai-markdown .ai-ol { counter-reset: ai-ol; }
+.ai-markdown .ai-ol > li {
+  position: relative;
+  padding-inline-start: 1.6rem;
+  counter-increment: ai-ol;
+}
+.ai-markdown .ai-ol > li::before {
+  content: counter(ai-ol);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.ai-markdown-compact p,
+.ai-markdown-compact li { font-size: 0.875rem; line-height: 1.6; }
+.ai-markdown-compact .katex { font-size: 0.95em; }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {

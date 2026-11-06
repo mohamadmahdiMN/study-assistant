@@ -30,7 +30,22 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
     set({ isLoading: true });
     try {
       const res = await api.get(ENDPOINTS.users.gamification);
-      set({ stats: res.data, isLoading: false });
+      // Backend returns {xp, level, streak, badges}; normalize to GamificationStats
+      const d = res.data ?? {};
+      const totalXp = d.totalXp ?? d.xp ?? d.xpPoints ?? 0;
+      const derived = getLevelFromXP(totalXp);
+      set({
+        stats: {
+          totalXp,
+          level: d.level ?? derived.level,
+          streakDays: d.streakDays ?? d.streak ?? d.streakCount ?? 0,
+          dailyXp: d.dailyXp ?? 0,
+          dailyGoal: d.dailyGoal ?? 100,
+          nextLevelXp: d.nextLevelXp ?? derived.nextLevelXp,
+          currentLevelXp: d.currentLevelXp ?? derived.currentLevelXp,
+        },
+        isLoading: false,
+      });
     } catch {
       // Fallback to computed stats from user stats
       try {

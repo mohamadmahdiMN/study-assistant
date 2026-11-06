@@ -7,6 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ExamBookmarkRepository extends JpaRepository<ExamBookmark, UUID> {
-    List<ExamBookmark> findByUserIdOrderByCreatedAtDesc(UUID userId);
-    Optional<ExamBookmark> findByUserIdAndQuestionId(UUID userId, UUID questionId);
+    List<ExamBookmark> findByUser_IdOrderByCreatedAtDesc(UUID userId);
+    Optional<ExamBookmark> findByUser_IdAndQuestion_Id(UUID userId, UUID questionId);
 }

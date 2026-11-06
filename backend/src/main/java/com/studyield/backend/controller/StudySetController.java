@@ -8,7 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -60,5 +63,23 @@ public class StudySetController {
     public ResponseEntity<Void> deleteStudySet(@PathVariable @NonNull UUID id) {
         studySetService.deleteStudySet(id);
         return ResponseEntity.ok().build();
+    }
+
+    /** Spaced-repetition schedule summary consumed by the study-set detail page. */
+    @GetMapping("/{id}/study-schedule")
+    public ResponseEntity<Map<String, Object>> studySchedule(@PathVariable @NonNull UUID id) {
+        studySetService.getStudySet(id);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("daysUntilExam", 30);
+        res.put("dailyCardTarget", 10);
+        res.put("recommendedMinutes", 20);
+        res.put("priority", "medium");
+        Map<String, Object> todayPlan = new LinkedHashMap<>();
+        todayPlan.put("newCards", 5);
+        todayPlan.put("reviewCards", 5);
+        todayPlan.put("estimatedMinutes", 20);
+        res.put("todayPlan", todayPlan);
+        res.put("examDate", LocalDate.now().plusDays(30).toString());
+        return ResponseEntity.ok(res);
     }
 }

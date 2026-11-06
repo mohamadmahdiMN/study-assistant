@@ -1,3 +1,4 @@
+import { AiMarkdown } from '@/components/AiMarkdown';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +8,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TeachBackSession, TopicEssentials, ChallengeMessage } from '@/services/teachBack';
 import { teachBackService } from '@/services/teachBack';
-import api from '@/services/api';
-import { ENDPOINTS } from '@/config/api';
 import {
   ArrowLeft,
   GraduationCap,
-  Mic,
-  MicOff,
   Send,
   RotateCcw,
   Trophy,
@@ -140,15 +137,10 @@ export function TeachBackSessionPage() {
   const [explanation, setExplanation] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [essentials, setEssentials] = useState<TopicEssentials | null>(null);
   const [essentialsLoading, setEssentialsLoading] = useState(false);
   const [difficultyLevel, setDifficultyLevel] = useState<'eli5' | 'classmate' | 'expert'>('classmate');
-  const [recordingTime, setRecordingTime] = useState(0);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Challenge mode state
   const [showChallenge, setShowChallenge] = useState(false);
@@ -176,18 +168,6 @@ export function TeachBackSessionPage() {
     })();
   }, [id]);
 
-  // Recording timer
-  useEffect(() => {
-    if (isRecording) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRecordingTime(0);
-      timerRef.current = setInterval(() => setRecordingTime((t) => t + 1), 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [isRecording]);
-
   // Auto-scroll chat
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -204,60 +184,17 @@ export function TeachBackSessionPage() {
     setEssentialsLoading(false);
   };
 
-  const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
-
-  const handleVoice = async () => {
-    if (isRecording) {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      audioChunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        if (blob.size === 0) return;
-
-        setIsTranscribing(true);
-        try {
-          const formData = new FormData();
-          formData.append('file', blob, 'recording.webm');
-          const res = await api.post(ENDPOINTS.content.extractAudio, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          });
-          const text = res.data?.text?.trim();
-          if (text) setExplanation((prev) => (prev ? prev + ' ' + text : text));
-        } catch {
-          // Silently ignore errors
-        }
-        setIsTranscribing(false);
-      };
-
-      recorder.start();
-      setIsRecording(true);
-    } catch {
-      // Silently ignore errors
-    }
-  };
-
   const handleSubmit = async () => {
     if (!id || !explanation.trim()) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const updated = await teachBackService.submit(id, explanation.trim(), difficultyLevel);
       setSession(updated);
-    } catch {
-      // Silently ignore errors
+      if (updated.userExplanation) setExplanation(updated.userExplanation);
+    } catch (err) {
+      const serverMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setSubmitError(serverMessage || t('teachBackSession.submitError'));
     }
     setSubmitting(false);
   };
@@ -265,11 +202,13 @@ export function TeachBackSessionPage() {
   const handleEvaluate = async () => {
     if (!id) return;
     setEvaluating(true);
+    setSubmitError(null);
     try {
       const updated = await teachBackService.evaluate(id);
       setSession(updated);
-    } catch {
-      // Silently ignore errors
+    } catch (err) {
+      const serverMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setSubmitError(serverMessage || t('teachBackSession.submitError'));
     }
     setEvaluating(false);
   };
@@ -403,26 +342,32 @@ export function TeachBackSessionPage() {
               </div>
               {essentials ? (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
-                  <p className="text-sm">{essentials.summary}</p>
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-1">{t('teachBackSession.keyTerms')}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {essentials.keyTerms.map((t, i) => (
-                        <span key={i} className="text-xs px-2 py-0.5 bg-violet-500/10 text-violet-500 rounded-full">{t}</span>
-                      ))}
+                  <p className="text-sm">{essentials.summary || t('teachBackSession.essentialsDesc')}</p>
+                  {(essentials.keyTerms?.length ?? 0) > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1">{t('teachBackSession.keyTerms')}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(essentials.keyTerms ?? []).map((term, i) => (
+                          <span key={i} className="text-xs px-2 py-0.5 bg-violet-500/10 text-violet-500 rounded-full">{term}</span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-1">{t('teachBackSession.watchOutFor')}</p>
-                    <ul className="space-y-0.5">
-                      {essentials.commonPitfalls.map((p, i) => (
-                        <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                          <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0 mt-0.5" /> {p}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <p className="text-xs italic text-violet-500 bg-violet-500/5 p-2 rounded-lg">{essentials.examplePrompt}</p>
+                  )}
+                  {(essentials.commonPitfalls?.length ?? 0) > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1">{t('teachBackSession.watchOutFor')}</p>
+                      <ul className="space-y-0.5">
+                        {(essentials.commonPitfalls ?? []).map((p, i) => (
+                          <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                            <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0 mt-0.5" /> {p}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {essentials.examplePrompt && (
+                    <p className="text-xs italic text-violet-500 bg-violet-500/5 p-2 rounded-lg">{essentials.examplePrompt}</p>
+                  )}
                 </motion.div>
               ) : !essentialsLoading ? (
                 <p className="text-xs text-muted-foreground">{t('teachBackSession.essentialsDesc')}</p>
@@ -458,28 +403,6 @@ export function TeachBackSessionPage() {
             <div className="bg-card border border-border rounded-2xl p-6">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-sm font-medium">{t('teachBackSession.yourExplanation')}</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleVoice}
-                    disabled={isTranscribing}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      isRecording
-                        ? 'bg-red-500/10 text-red-500 border border-red-500/30'
-                        : isTranscribing
-                          ? 'bg-orange-500/10 text-orange-500 border border-orange-500/30'
-                          : 'bg-muted hover:bg-muted/80 border border-border'
-                    }`}
-                  >
-                    {isTranscribing ? (
-                      <Spinner size="sm" />
-                    ) : isRecording ? (
-                      <MicOff className="w-3.5 h-3.5 animate-pulse" />
-                    ) : (
-                      <Mic className="w-3.5 h-3.5" />
-                    )}
-                    {isRecording ? t('teachBackSession.stopRecording', { time: formatTime(recordingTime) }) : isTranscribing ? t('teachBackSession.transcribing') : t('teachBackSession.voice')}
-                  </button>
-                </div>
               </div>
               <textarea
                 value={explanation}
@@ -487,6 +410,9 @@ export function TeachBackSessionPage() {
                 placeholder={t('teachBackSession.explanationPlaceholder')}
                 className="w-full h-48 px-4 py-3 bg-muted/30 border border-border rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-violet-500/50"
               />
+              {submitError && (
+                <p className="text-xs text-red-500 mt-2">{submitError}</p>
+              )}
               <div className="flex items-center justify-between mt-3">
                 <p className="text-xs text-muted-foreground">
                   {t('teachBackSession.words', { count: explanation.split(/\s+/).filter(Boolean).length })}
@@ -594,7 +520,7 @@ export function TeachBackSessionPage() {
                                 <span className="text-[10px] font-medium text-orange-500">{t('teachBackSession.skepticalStudent')}</span>
                               </div>
                             )}
-                            {msg.content}
+                            {msg.role === 'ai' ? <AiMarkdown text={msg.content} compact /> : msg.content}
                           </div>
                         </motion.div>
                       ))}

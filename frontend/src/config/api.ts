@@ -1,6 +1,9 @@
 export const API_CONFIG = {
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
-  timeout: 30000,
+  // Generous ceiling: AI endpoints (flashcards, quizzes, summaries, slides,
+  // exam generation, teach-back, learning paths, problem solver) routinely take
+  // 30-90s. This is only an upper bound — fast responses return immediately.
+  timeout: 180000,
 };
 
 export const ENDPOINTS = {
@@ -194,6 +197,7 @@ export const ENDPOINTS = {
     assistCard: '/ai/assist-card',
     adjustCards: '/ai/adjust-cards',
     generateSlides: '/ai/generate-slides',
+    status: '/ai/status',
   },
   // Learning Paths
   learningPaths: {

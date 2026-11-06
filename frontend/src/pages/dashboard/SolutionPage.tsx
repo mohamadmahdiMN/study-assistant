@@ -8,6 +8,7 @@ import { useProblemSolverStore } from '@/stores/useProblemSolverStore';
 import type { AlternativeMethod } from '@/services/problemSolver';
 import { problemSolverService } from '@/services/problemSolver';
 import { InteractiveGraph } from '@/components/problem-solver/InteractiveGraph';
+import { AiMarkdown } from '@/components/AiMarkdown';
 import { motion, AnimatePresence } from 'framer-motion';
 import 'katex/dist/katex.min.css';
 import { InlineMath, BlockMath } from 'react-katex';
@@ -635,7 +636,7 @@ export function SolutionPage() {
                 exit={{ opacity: 0, height: 0 }}
                 className="mt-3 p-3 bg-muted/30 rounded-lg text-sm"
               >
-                <RenderMath text={eli5Explanation} />
+                <AiMarkdown text={eli5Explanation} compact />
               </motion.div>
             )}
           </AnimatePresence>
@@ -685,7 +686,7 @@ export function SolutionPage() {
                     <span className="text-sm font-semibold">{t('solution.problemAnalysis')}</span>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    <RenderMath text={analysisOutput} />
+                    <AiMarkdown text={analysisOutput} compact />
                   </div>
                 </div>
               )}
@@ -718,7 +719,7 @@ export function SolutionPage() {
                   {expandedSteps.has(idx) && (
                     <div className="px-4 pb-4 border-t border-border">
                       <div className="pt-3 text-sm leading-relaxed">
-                        <RenderMath text={step.content} />
+                        <AiMarkdown text={step.content} />
                       </div>
                       <div className="mt-3 flex justify-end">
                         <button
@@ -751,7 +752,7 @@ export function SolutionPage() {
                     <span className="text-sm font-semibold">{t('solution.verification')}</span>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    <RenderMath text={verificationOutput} />
+                    <AiMarkdown text={verificationOutput} compact />
                   </div>
                 </div>
               )}
@@ -883,7 +884,7 @@ export function SolutionPage() {
                   </div>
                   <p className="text-xs text-muted-foreground mb-3">{method.methodDescription}</p>
                   <div className="text-sm bg-muted/30 rounded-lg p-3">
-                    <RenderMath text={extractAgentOutput(method.solutionSteps?.output)} />
+                    <AiMarkdown text={extractAgentOutput(method.solutionSteps?.output)} compact />
                   </div>
                 </motion.div>
               ))}

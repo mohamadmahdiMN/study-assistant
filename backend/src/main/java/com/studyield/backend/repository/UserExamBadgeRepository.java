@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface UserExamBadgeRepository extends JpaRepository<UserExamBadge, UUID> {
-    List<UserExamBadge> findByUserId(UUID userId);
+    List<UserExamBadge> findByUser_Id(UUID userId);
 }

@@ -2,18 +2,19 @@ import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  UserPlus,
   Upload,
   Sparkles,
-  Brain,
   Trophy,
   FileText,
   Youtube,
-  Mic,
+  Type,
+  Mail,
+  CreditCard,
   Check,
   BookOpen,
-  MessageSquare,
   Target,
-  Zap,
+  Route,
   Award,
   Star,
   Layers,
@@ -21,10 +22,10 @@ import {
 
 const steps = [
   {
-    icon: Upload,
+    icon: UserPlus,
     number: '01',
-    titleKey: 'howItWorks.steps.upload.title',
-    descriptionKey: 'howItWorks.steps.upload.description',
+    titleKey: 'howItWorks.steps.signup.title',
+    descriptionKey: 'howItWorks.steps.signup.description',
     gradient: 'from-blue-500 to-cyan-500',
     color: 'blue',
     iconBg: 'bg-blue-500/10',
@@ -33,10 +34,10 @@ const steps = [
     borderColor: 'border-blue-500/30',
   },
   {
-    icon: Sparkles,
+    icon: Upload,
     number: '02',
-    titleKey: 'howItWorks.steps.generate.title',
-    descriptionKey: 'howItWorks.steps.generate.description',
+    titleKey: 'howItWorks.steps.upload.title',
+    descriptionKey: 'howItWorks.steps.upload.description',
     gradient: 'from-amber-500 to-orange-500',
     color: 'amber',
     iconBg: 'bg-amber-500/10',
@@ -45,10 +46,10 @@ const steps = [
     borderColor: 'border-amber-500/30',
   },
   {
-    icon: Brain,
+    icon: Sparkles,
     number: '03',
-    titleKey: 'howItWorks.steps.study.title',
-    descriptionKey: 'howItWorks.steps.study.description',
+    titleKey: 'howItWorks.steps.generate.title',
+    descriptionKey: 'howItWorks.steps.generate.description',
     gradient: 'from-rose-500 to-pink-500',
     color: 'rose',
     iconBg: 'bg-rose-500/10',
@@ -59,8 +60,8 @@ const steps = [
   {
     icon: Trophy,
     number: '04',
-    titleKey: 'howItWorks.steps.master.title',
-    descriptionKey: 'howItWorks.steps.master.description',
+    titleKey: 'howItWorks.steps.track.title',
+    descriptionKey: 'howItWorks.steps.track.description',
     gradient: 'from-green-500 to-emerald-500',
     color: 'green',
     iconBg: 'bg-green-500/10',
@@ -70,31 +71,31 @@ const steps = [
   },
 ];
 
-// Mini animated demo for Upload step
-function UploadDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted: boolean }) {
-  const [uploadedFiles, setUploadedFiles] = useState<number[]>([]);
+// Mini animated demo for Sign up step
+function SignupDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted: boolean }) {
+  const [readyItems, setReadyItems] = useState<number[]>([]);
   const { t } = useTranslation();
-  const files = [
-    { icon: FileText, name: t('howItWorks.demo.pdf'), color: 'text-blue-500' },
-    { icon: Youtube, name: t('howItWorks.demo.youtube'), color: 'text-red-500' },
-    { icon: Mic, name: t('howItWorks.demo.audio'), color: 'text-violet-500' },
+  const items = [
+    { icon: Mail, name: t('howItWorks.demo.signupFree'), color: 'text-blue-500' },
+    { icon: Layers, name: t('howItWorks.demo.signupWorkspace'), color: 'text-emerald-500' },
+    { icon: CreditCard, name: t('howItWorks.demo.signupReady'), color: 'text-violet-500' },
   ];
 
   useEffect(() => {
     if (isCompleted) {
-      setUploadedFiles([0, 1, 2]);
+      setReadyItems([0, 1, 2]);
       return;
     }
     if (!isActive) {
-      setUploadedFiles([]);
+      setReadyItems([]);
       return;
     }
 
-    setUploadedFiles([]);
+    setReadyItems([]);
     const timeouts: ReturnType<typeof setTimeout>[] = [];
-    files.forEach((_, i) => {
+    items.forEach((_, i) => {
       const timeout = setTimeout(() => {
-        setUploadedFiles(prev => [...prev, i]);
+        setReadyItems(prev => [...prev, i]);
       }, 400 + i * 600);
       timeouts.push(timeout);
     });
@@ -105,24 +106,24 @@ function UploadDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted:
 
   return (
     <div className="space-y-2">
-      {files.map((file, index) => {
-        const Icon = file.icon;
-        const isUploaded = uploadedFiles.includes(index);
+      {items.map((item, index) => {
+        const Icon = item.icon;
+        const isReady = readyItems.includes(index);
         return (
           <motion.div
-            key={file.name}
+            key={item.name}
             animate={{
-              opacity: isUploaded ? 1 : 0.4,
-              x: isUploaded ? 0 : -10,
+              opacity: isReady ? 1 : 0.4,
+              x: isReady ? 0 : -10,
             }}
             transition={{ duration: 0.3 }}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs ${
-              isUploaded ? 'bg-blue-500/10 border border-blue-500/30' : 'bg-muted/50'
+              isReady ? 'bg-blue-500/10 border border-blue-500/30' : 'bg-muted/50'
             }`}
           >
-            <Icon className={`w-4 h-4 ${isUploaded ? file.color : 'text-muted-foreground'}`} />
-            <span className={isUploaded ? '' : 'text-muted-foreground'}>{file.name}</span>
-            {isUploaded && (
+            <Icon className={`w-4 h-4 ${isReady ? item.color : 'text-muted-foreground'}`} />
+            <span className={isReady ? '' : 'text-muted-foreground'}>{item.name}</span>
+            {isReady && (
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
@@ -138,14 +139,14 @@ function UploadDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted:
   );
 }
 
-// Mini animated demo for Generate step
-function GenerateDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted: boolean }) {
+// Mini animated demo for Import step
+function SourcesDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted: boolean }) {
   const { t } = useTranslation();
   const [generatedItems, setGeneratedItems] = useState<number[]>([]);
   const items = [
-    { icon: BookOpen, labelKey: 'howItWorks.demo.flashcards', color: 'text-amber-500' },
-    { icon: Target, labelKey: 'howItWorks.demo.quizzes', color: 'text-orange-500' },
-    { icon: MessageSquare, labelKey: 'howItWorks.demo.notes', color: 'text-yellow-500' },
+    { icon: FileText, labelKey: 'howItWorks.demo.pdf', color: 'text-blue-500' },
+    { icon: Type, labelKey: 'howItWorks.demo.text', color: 'text-slate-500' },
+    { icon: Youtube, labelKey: 'howItWorks.demo.youtube', color: 'text-red-500' },
   ];
 
   useEffect(() => {
@@ -200,77 +201,64 @@ function GenerateDemo({ isActive, isCompleted }: { isActive: boolean; isComplete
   );
 }
 
-// Mini animated demo for Study step
-function StudyDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted: boolean }) {
+// Mini animated demo for Generate step
+function GenerateDemo({ isActive, isCompleted }: { isActive: boolean; isCompleted: boolean }) {
   const { t } = useTranslation();
-  const [progress, setProgress] = useState(0);
-  const [currentCard, setCurrentCard] = useState(0);
+  const [generatedItems, setGeneratedItems] = useState<number[]>([]);
+  const items = [
+    { icon: BookOpen, labelKey: 'howItWorks.demo.flashcards', color: 'text-rose-500' },
+    { icon: Target, labelKey: 'howItWorks.demo.quizzes', color: 'text-pink-500' },
+    { icon: Route, labelKey: 'howItWorks.demo.notes', color: 'text-fuchsia-500' },
+  ];
 
   useEffect(() => {
     if (isCompleted) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setProgress(100);
-      setCurrentCard(2);
+      setGeneratedItems([0, 1, 2]);
       return;
     }
     if (!isActive) {
-      setProgress(0);
-      setCurrentCard(0);
+      setGeneratedItems([]);
       return;
     }
 
-    setProgress(0);
-    setCurrentCard(0);
+    setGeneratedItems([]);
+    const timeouts: ReturnType<typeof setTimeout>[] = [];
+    items.forEach((_, i) => {
+      const timeout = setTimeout(() => {
+        setGeneratedItems(prev => [...prev, i]);
+      }, 400 + i * 600);
+      timeouts.push(timeout);
+    });
 
-    const progressInterval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 100) return 100;
-        return prev + 4;
-      });
-    }, 80);
-
-    const cardInterval = setInterval(() => {
-      setCurrentCard(prev => (prev + 1) % 3);
-    }, 800);
-
-    return () => {
-      clearInterval(progressInterval);
-      clearInterval(cardInterval);
-    };
+    return () => timeouts.forEach(t => clearTimeout(t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, isCompleted]);
 
   return (
-    <div className="space-y-3">
-      {/* Mini flashcard */}
-      <div className="relative h-12 perspective-500">
-        <AnimatePresence mode="wait">
+    <div className="flex gap-2">
+      {items.map((item, index) => {
+        const Icon = item.icon;
+        const isGenerated = generatedItems.includes(index);
+        return (
           <motion.div
-            key={currentCard}
-            initial={{ rotateX: 90, opacity: 0 }}
-            animate={{ rotateX: 0, opacity: 1 }}
-            exit={{ rotateX: -90, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="absolute inset-0 bg-gradient-to-r from-rose-500/10 to-pink-500/10 border border-rose-500/30 rounded-lg flex items-center justify-center text-xs font-medium"
+            key={item.labelKey}
+            animate={{
+              opacity: isGenerated ? 1 : 0.3,
+              scale: isGenerated ? 1 : 0.8,
+              rotateY: isGenerated ? 0 : -30,
+            }}
+            transition={{ type: 'spring', stiffness: 200 }}
+            className={`flex flex-col items-center gap-1 p-2 rounded-lg text-xs flex-1 ${
+              isGenerated ? 'bg-rose-500/10' : 'bg-muted/30'
+            }`}
           >
-            <Zap className="w-3 h-3 text-rose-500 mr-1" />
-            {t('howItWorks.demo.cardOf', { current: currentCard + 1, total: 24 })}
+            <Icon className={`w-4 h-4 ${isGenerated ? item.color : 'text-muted-foreground'}`} />
+            <span className={`text-[10px] ${isGenerated ? '' : 'text-muted-foreground'}`}>
+              {t(item.labelKey)}
+            </span>
           </motion.div>
-        </AnimatePresence>
-      </div>
-      {/* Progress bar */}
-      <div className="space-y-1">
-        <div className="flex justify-between text-[10px] text-muted-foreground">
-          <span>{t('howItWorks.demo.progress')}</span>
-          <span>{progress}%</span>
-        </div>
-        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-          <motion.div
-            className="h-full bg-gradient-to-r from-rose-500 to-pink-500 rounded-full"
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.1 }}
-          />
-        </div>
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -357,11 +345,11 @@ function getMiniDemo(index: number, activeStep: number) {
 
   switch (index) {
     case 0:
-      return <UploadDemo isActive={isActive} isCompleted={isCompleted} />;
+      return <SignupDemo isActive={isActive} isCompleted={isCompleted} />;
     case 1:
-      return <GenerateDemo isActive={isActive} isCompleted={isCompleted} />;
+      return <SourcesDemo isActive={isActive} isCompleted={isCompleted} />;
     case 2:
-      return <StudyDemo isActive={isActive} isCompleted={isCompleted} />;
+      return <GenerateDemo isActive={isActive} isCompleted={isCompleted} />;
     case 3:
       return <MasterDemo isActive={isActive} isCompleted={isCompleted} />;
     default:
@@ -603,7 +591,12 @@ export function HowItWorksSection() {
     return () => clearInterval(interval);
   }, [stepDurations]);
 
-  const stepLabelKeys = ['howItWorks.stepLabels.upload', 'howItWorks.stepLabels.generate', 'howItWorks.stepLabels.study', 'howItWorks.stepLabels.master'];
+  const stepLabelKeys = [
+    'howItWorks.stepLabels.signup',
+    'howItWorks.stepLabels.upload',
+    'howItWorks.stepLabels.generate',
+    'howItWorks.stepLabels.track',
+  ];
   const stepColors = [
     { bg: 'bg-blue-500', text: 'text-blue-500', border: 'border-blue-500' },
     { bg: 'bg-amber-500', text: 'text-amber-500', border: 'border-amber-500' },
@@ -785,10 +778,10 @@ export function HowItWorksSection() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {activeStep === 0 && t('howItWorks.status.uploading')}
-            {activeStep === 1 && t('howItWorks.status.generating')}
-            {activeStep === 2 && t('howItWorks.status.studying')}
-            {activeStep === 3 && t('howItWorks.status.mastered')}
+            {activeStep === 0 && t('howItWorks.status.signup')}
+            {activeStep === 1 && t('howItWorks.status.importing')}
+            {activeStep === 2 && t('howItWorks.status.generating')}
+            {activeStep === 3 && t('howItWorks.status.studying')}
           </motion.p>
         </motion.div>
       </div>

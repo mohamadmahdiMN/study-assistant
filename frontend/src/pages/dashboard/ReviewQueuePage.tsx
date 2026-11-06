@@ -1,3 +1,4 @@
+import { AiMarkdown } from '@/components/AiMarkdown';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +8,11 @@ import { Button } from '@/components/ui/button';
 import api from '@/services/api';
 import { ENDPOINTS } from '@/config/api';
 import { cn } from '@/lib/utils';
+import {
+  normalizeExamQuestions,
+  cleanAiText,
+  type NormalizedExamQuestion,
+} from '@/utils/examClone';
 import {
   ArrowLeft,
   Brain,
@@ -21,14 +27,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
-interface ReviewQuestion {
-  id: string;
-  question: string;
-  correctAnswer: string;
-  options: string[] | null;
-  difficulty: string;
-  topic: string;
-  examCloneId: string;
+interface ReviewQuestion extends NormalizedExamQuestion {
   examCloneName: string;
   nextReviewAt: string;
   repetitions: number;
@@ -58,11 +57,26 @@ export default function ReviewQueuePage() {
       setPhase('loading');
       setError(null);
       const { data } = await api.get(ENDPOINTS.examClone.reviewQueue);
-      if (data.length === 0) {
+      const items = normalizeExamQuestions(data);
+      if (items.length === 0) {
         setPhase('empty');
       } else {
-        setQueue(data);
-        setStats({ correct: 0, incorrect: 0, total: data.length });
+        const enriched: ReviewQuestion[] = items.map((q, i) => {
+          const raw = (data as Record<string, unknown>[])[i] ?? {};
+          const text = (key: string, fallback: string | number) => {
+            const v = raw[key];
+            return v === null || v === undefined || v === '' ? fallback : (v as string | number);
+          };
+          return {
+            ...q,
+            examCloneName: String(text('examCloneName', '')),
+            nextReviewAt: String(text('nextReviewAt', '')),
+            repetitions: Number(text('repetitions', 0)) || 0,
+            easeFactor: Number(text('easeFactor', 2.5)) || 2.5,
+          };
+        });
+        setQueue(enriched);
+        setStats({ correct: 0, incorrect: 0, total: enriched.length });
         setPhase('question');
       }
     } catch (err) {
@@ -112,7 +126,7 @@ export default function ReviewQueuePage() {
         ENDPOINTS.examClone.explanation(currentQuestion.id),
         { userAnswer }
       );
-      setExplanation(data.explanation);
+      setExplanation(cleanAiText(data.explanation, { ending: '.', maxLength: 600 }) || data.explanation);
     } catch (err) {
       console.error('Failed to get explanation:', err);
     } finally {
@@ -413,9 +427,9 @@ export default function ReviewQueuePage() {
                           {t('reviewQueue.aiExplanation')}
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                        {explanation}
-                      </p>
+                      <div className="text-sm text-muted-foreground">
+                        <AiMarkdown text={explanation} compact />
+                      </div>
                     </div>
                   )}
                 </motion.div>

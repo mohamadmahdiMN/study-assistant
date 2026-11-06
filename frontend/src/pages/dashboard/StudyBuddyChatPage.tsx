@@ -1,3 +1,4 @@
+import { AiMarkdown } from '@/components/AiMarkdown';
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -5,8 +6,6 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { useProblemSolverStore } from '@/stores/useProblemSolverStore';
 import { motion } from 'framer-motion';
-import 'katex/dist/katex.min.css';
-import { InlineMath, BlockMath } from 'react-katex';
 import {
   ArrowLeft,
   Send,
@@ -26,54 +25,6 @@ const SUGGESTED_QUESTIONS = [
   'Can you give me a simpler example?',
   'What concepts do I need to understand this?',
 ];
-
-// Render text with inline LaTeX
-function ChatMath({ text }: { text: string }) {
-  if (!text) return null;
-
-  const parts: React.ReactNode[] = [];
-  // Match $$...$$ for block and $...$ for inline
-  const segments = text.split(/(\$\$[\s\S]*?\$\$|\$[^$]+\$)/g);
-
-  segments.forEach((seg, i) => {
-    if (seg.startsWith('$$') && seg.endsWith('$$')) {
-      const latex = seg.slice(2, -2);
-      try {
-        parts.push(
-          <div key={i} className="my-2 overflow-x-auto">
-            <BlockMath math={latex} />
-          </div>,
-        );
-      } catch {
-        parts.push(<code key={i} className="bg-muted px-1 rounded text-sm">{latex}</code>);
-      }
-    } else if (seg.startsWith('$') && seg.endsWith('$')) {
-      const latex = seg.slice(1, -1);
-      try {
-        parts.push(<InlineMath key={i} math={latex} />);
-      } catch {
-        parts.push(<code key={i} className="bg-muted px-1 rounded text-sm">{latex}</code>);
-      }
-    } else {
-      // Handle code blocks
-      const codeParts = seg.split(/(```[\s\S]*?```)/g);
-      codeParts.forEach((cp, j) => {
-        if (cp.startsWith('```') && cp.endsWith('```')) {
-          const code = cp.slice(3, -3).replace(/^\w+\n/, '');
-          parts.push(
-            <pre key={`${i}-${j}`} className="bg-zinc-950 text-zinc-100 rounded-lg p-3 my-2 text-sm font-mono overflow-x-auto">
-              <code>{code}</code>
-            </pre>,
-          );
-        } else {
-          parts.push(<span key={`${i}-${j}`}>{cp}</span>);
-        }
-      });
-    }
-  });
-
-  return <>{parts}</>;
-}
 
 export function StudyBuddyChatPage() {
   const { id } = useParams<{ id: string }>();
@@ -230,8 +181,8 @@ export function StudyBuddyChatPage() {
                     : 'bg-card border border-border rounded-tl-md'
                 }`}
               >
-                <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {msg.role === 'user' ? msg.message : <ChatMath text={msg.message} />}
+                <div className="text-sm leading-relaxed">
+                  {msg.role === 'user' ? msg.message : <AiMarkdown text={msg.message} />}
                 </div>
                 {msg.role !== 'user' && (
                   <div className="mt-2 flex justify-end">

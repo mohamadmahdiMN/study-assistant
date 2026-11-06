@@ -10,6 +10,7 @@ public class AiDtos {
         private Integer count;
         private UUID studySetId;
         private String text;
+        private String content;
 
         public GenerateFlashcardsRequest() {}
         public GenerateFlashcardsRequest(String topic, String prompt, Integer count, UUID studySetId, String text) {
@@ -30,6 +31,8 @@ public class AiDtos {
         public void setStudySetId(UUID studySetId) { this.studySetId = studySetId; }
         public String getText() { return text; }
         public void setText(String text) { this.text = text; }
+        public String getContent() { return content; }
+        public void setContent(String content) { this.content = content; }
     }
 
     public static class GenerateQuizRequest {
@@ -55,6 +58,8 @@ public class AiDtos {
     public static class AssistCardRequest {
         private String action;
         private String text;
+        private String front;
+        private String back;
 
         public AssistCardRequest() {}
         public AssistCardRequest(String action, String text) {
@@ -66,5 +71,9 @@ public class AiDtos {
         public void setAction(String action) { this.action = action; }
         public String getText() { return text; }
         public void setText(String text) { this.text = text; }
+        public String getFront() { return front; }
+        public void setFront(String front) { this.front = front; }
+        public String getBack() { return back; }
+        public void setBack(String back) { this.back = back; }
     }
 }

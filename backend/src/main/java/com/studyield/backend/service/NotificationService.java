@@ -22,7 +22,7 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<Notification> getUserNotifications(@NonNull UUID userId) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return notificationRepository.findByUser_IdOrderByCreatedAtDesc(userId);
     }
 
     @Transactional
@@ -35,7 +35,7 @@ public class NotificationService {
 
     @Transactional
     public void markAllAsRead(@NonNull UUID userId) {
-        List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        List<Notification> list = notificationRepository.findByUser_IdOrderByCreatedAtDesc(userId);
         list.forEach(n -> n.setIsRead(true));
         notificationRepository.saveAll(list);
     }

@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,6 +14,7 @@ public class LearningPath {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
     @Column(nullable = false)
@@ -73,6 +75,50 @@ public class LearningPath {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    @jakarta.persistence.Transient
+    public String getUserId() { return user != null && user.getId() != null ? user.getId().toString() : null; }
+    @jakarta.persistence.Transient
+    public String getDifficulty() { return "beginner"; }
+    @jakarta.persistence.Transient
+    public int getEstimatedHours() { return 5; }
+    @jakarta.persistence.Transient
+    public int getProgress() { return progressPercentage != null ? progressPercentage : 0; }
+    @jakarta.persistence.Transient
+    public java.util.List<java.util.Map<String, Object>> getSteps() {
+        try {
+            if (modulesJson == null || modulesJson.isBlank()) return java.util.List.of();
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode n = m.readTree(modulesJson);
+            com.fasterxml.jackson.databind.JsonNode arr = n.isArray() ? n : null;
+            if (arr == null && n.isObject()) {
+                for (String key : new String[]{"steps", "modules", "items"}) {
+                    if (n.path(key).isArray()) { arr = n.path(key); break; }
+                }
+            }
+            if (arr == null || !arr.isArray()) return java.util.List.of();
+            java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
+            int order = 1;
+            for (com.fasterxml.jackson.databind.JsonNode s : arr) {
+                java.util.Map<String, Object> step = new java.util.LinkedHashMap<>();
+                step.put("id", s.path("id").asText("step-" + order));
+                step.put("order", order);
+                step.put("title", s.path("title").asText("Step " + order));
+                step.put("description", s.path("description").asText(""));
+                step.put("type", s.path("type").asText("study"));
+                step.put("resourceId", null);
+                step.put("resourceType", null);
+                step.put("estimatedMinutes", s.path("estimatedMinutes").asInt(60));
+                boolean done = s.path("completed").asBoolean(false) || s.path("isCompleted").asBoolean(false);
+                step.put("isCompleted", done);
+                step.put("completedAt", null);
+                out.add(step);
+                order++;
+            }
+            return out;
+        } catch (Exception ignored) {
+            return java.util.List.of();
+        }
+    }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

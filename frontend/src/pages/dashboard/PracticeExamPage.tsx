@@ -24,18 +24,14 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PomodoroTimer } from '@/components/exam/PomodoroTimer';
+import { AiMarkdown } from '@/components/AiMarkdown';
+import {
+  normalizeExamQuestions,
+  shuffle,
+  type NormalizedExamQuestion,
+} from '@/utils/examClone';
 
-interface ExamQuestion {
-  id: string;
-  type: string;
-  question: string;
-  options: string[] | null;
-  correctAnswer: string;
-  explanation: string | null;
-  difficulty: string;
-  topic: string | null;
-  isOriginal?: boolean;
-}
+interface ExamQuestion extends NormalizedExamQuestion {}
 
 interface UserAnswer {
   questionId: string;
@@ -73,14 +69,17 @@ export default function PracticeExamPage() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const questionStartTime = useRef<number>(Date.now());
 
-  // Fetch questions
+  // Fetch exam + questions (exam provides subject/difficulty context for normalization)
   useEffect(() => {
     const fetchQuestions = async () => {
       if (!id) return;
       try {
         setIsLoading(true);
-        const response = await api.get<ExamQuestion[]>(`/exam-clones/${id}/questions`);
-        setQuestions(response.data);
+        const [examRes, questionsRes] = await Promise.all([
+          api.get(ENDPOINTS.examClone.get(id)).catch(() => null),
+          api.get(`/exam-clones/${id}/questions`),
+        ]);
+        setQuestions(normalizeExamQuestions(questionsRes.data, examRes?.data));
       } catch (err) {
         console.error('Failed to fetch questions:', err);
       } finally {
@@ -89,6 +88,13 @@ export default function PracticeExamPage() {
     };
     fetchQuestions();
   }, [id]);
+
+  // Safety: never stay in-progress with an empty selection (no setState during render).
+  useEffect(() => {
+    if (examState === 'in-progress' && selectedQuestions.length === 0) {
+      setExamState('setup');
+    }
+  }, [examState, selectedQuestions.length]);
 
   // Timer effect
   useEffect(() => {
@@ -119,9 +125,8 @@ export default function PracticeExamPage() {
       available = available.filter((q) => q.isOriginal);
     }
 
-    // Shuffle and pick
-    const shuffled = available.sort(() => Math.random() - 0.5);
-    const selected = shuffled.slice(0, Math.min(questionCount, shuffled.length));
+    // Shuffle (Fisher-Yates, no mutation) and pick
+    const selected = shuffle(available).slice(0, Math.min(questionCount, available.length));
 
     // Prevent starting with no questions
     if (selected.length === 0) {
@@ -229,7 +234,8 @@ export default function PracticeExamPage() {
 
       await api.post(ENDPOINTS.examClone.submitAttempt(id!), {
         answers: answersArray,
-        totalTime: timeTaken,
+        timeSpent: timeTaken,
+        totalTimeSpent: timeTaken,
       });
 
       console.log('Attempt submitted to backend');
@@ -394,10 +400,13 @@ export default function PracticeExamPage() {
   if (examState === 'in-progress') {
     const currentQuestion = selectedQuestions[currentIndex];
 
-    // Safety guard - if no questions, go back to setup
+    // Guarded by the effect above — show a loader instead of setState during render.
     if (!currentQuestion) {
-      setExamState('setup');
-      return null;
+      return (
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      );
     }
 
     const currentAnswer = answers.get(currentQuestion.id);
@@ -866,7 +875,9 @@ export default function PracticeExamPage() {
                 {question.explanation && (
                   <div className="ml-12 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
                     <p className="text-xs font-medium text-blue-500 mb-1">{t('examDetail.explanation')}</p>
-                    <p className="text-sm">{question.explanation}</p>
+                    <div className="text-sm">
+                      <AiMarkdown text={question.explanation} compact />
+                    </div>
                   </div>
                 )}
               </motion.div>

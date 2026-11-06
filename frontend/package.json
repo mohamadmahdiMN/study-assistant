@@ -1,9 +1,9 @@
 {
-  "name": "studyield-frontend",
+  "name": "Learnyx-frontend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Studyield - AI-Powered Learning Platform Frontend",
+  "description": "Learnyx - AI-Powered Learning Platform Frontend",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

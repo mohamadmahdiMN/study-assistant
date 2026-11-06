@@ -27,7 +27,7 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public List<DocumentEntity> getUserDocuments(@NonNull UUID userId) {
-        return documentRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return documentRepository.findByUser_IdOrderByCreatedAtDesc(userId);
     }
 
     @Transactional(readOnly = true)

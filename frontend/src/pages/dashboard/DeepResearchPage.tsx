@@ -20,6 +20,7 @@ import {
   ArrowRight,
   History,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import { researchService } from '@/services/research';
 import type { ResearchSession } from '@/services/research';
@@ -30,21 +31,24 @@ const DEPTH_OPTIONS = [
     labelKey: 'deepResearch.depthQuick',
     descKey: 'deepResearch.depthQuickDesc',
     icon: Zap,
-    color: 'blue',
+    style: 'border-blue-500/50 bg-blue-500/5',
+    iconStyle: 'text-blue-500',
   },
   {
     value: 'standard' as const,
     labelKey: 'deepResearch.depthStandard',
     descKey: 'deepResearch.depthStandardDesc',
     icon: Gauge,
-    color: 'green',
+    style: 'border-green-500/50 bg-green-500/5',
+    iconStyle: 'text-green-500',
   },
   {
     value: 'comprehensive' as const,
     labelKey: 'deepResearch.depthComprehensive',
     descKey: 'deepResearch.depthComprehensiveDesc',
     icon: Crown,
-    color: 'purple',
+    style: 'border-purple-500/50 bg-purple-500/5',
+    iconStyle: 'text-purple-500',
   },
 ];
 
@@ -71,6 +75,7 @@ export function DeepResearchPage() {
   const [recentSessions, setRecentSessions] = useState<ResearchSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingSessions, setLoadingSessions] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     researchService.list()
@@ -88,6 +93,7 @@ export function DeepResearchPage() {
   const handleSubmit = async () => {
     if (!query.trim() || loading) return;
     setLoading(true);
+    setError(null);
     try {
       const session = await researchService.create({
         query: query.trim(),
@@ -96,7 +102,11 @@ export function DeepResearchPage() {
         outputFormat,
       });
       navigate(`/dashboard/research/progress/${session.id}`);
-    } catch {
+    } catch (err) {
+      setError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          t('common.error'),
+      );
       setLoading(false);
     }
   };
@@ -119,6 +129,8 @@ export function DeepResearchPage() {
     completed: 'bg-green-500/10 text-green-500',
     failed: 'bg-red-500/10 text-red-500',
   };
+  const statusStyle = (status: string) =>
+    statusColors[status] ?? 'bg-muted text-muted-foreground';
 
   return (
     <DashboardLayout>
@@ -223,11 +235,11 @@ export function DeepResearchPage() {
                 onClick={() => setDepth(opt.value)}
                 className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
                   depth === opt.value
-                    ? `border-${opt.color}-500/50 bg-${opt.color}-500/5`
+                    ? opt.style
                     : 'border-border hover:border-muted-foreground/30'
                 }`}
               >
-                <opt.icon className={`w-5 h-5 ${depth === opt.value ? `text-${opt.color}-500` : 'text-muted-foreground'}`} />
+                <opt.icon className={`w-5 h-5 ${depth === opt.value ? opt.iconStyle : 'text-muted-foreground'}`} />
                 <span className={`text-sm font-medium ${depth === opt.value ? '' : 'text-muted-foreground'}`}>{t(opt.labelKey)}</span>
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Clock className="w-3 h-3" />
@@ -270,6 +282,12 @@ export function DeepResearchPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
         >
+          {error && (
+            <div className="mb-3 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-500">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
+            </div>
+          )}
           <Button
             onClick={handleSubmit}
             disabled={!query.trim() || loading}
@@ -303,16 +321,16 @@ export function DeepResearchPage() {
             </div>
             <div className="space-y-3">
               {recentSessions.map((session) => (
-                <button
+                <div
                   key={session.id}
                   onClick={() =>
-                    session.status === 'completed'
-                      ? navigate(`/dashboard/research/report/${session.id}`)
-                      : session.status === 'failed' || session.status === 'pending'
-                        ? navigate(`/dashboard/research/progress/${session.id}`)
-                        : navigate(`/dashboard/research/progress/${session.id}`)
+                    navigate(
+                      session.status === 'completed'
+                        ? `/dashboard/research/report/${session.id}`
+                        : `/dashboard/research/progress/${session.id}`,
+                    )
                   }
-                  className="w-full bg-card rounded-xl border border-border p-4 flex items-center gap-4 hover:border-muted-foreground/30 transition-colors text-left"
+                  className="w-full bg-card rounded-xl border border-border p-4 flex items-center gap-4 hover:border-muted-foreground/30 transition-colors text-left cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center shrink-0">
                     <Search className="w-5 h-5 text-green-500" />
@@ -320,15 +338,17 @@ export function DeepResearchPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{session.query}</p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[session.status] || ''}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${statusStyle(session.status)}`}>
                         {session.status}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(session.createdAt).toLocaleDateString()}
+                        {session.createdAt
+                          ? new Date(session.createdAt).toLocaleDateString()
+                          : ''}
                       </span>
-                      {session.sources.length > 0 && (
+                      {(session.sources ?? []).length > 0 && (
                         <span className="text-xs text-muted-foreground">
-                          {t('deepResearch.sourcesCount', { count: session.sources.length })}
+                          {t('deepResearch.sourcesCount', { count: (session.sources ?? []).length })}
                         </span>
                       )}
                     </div>
@@ -339,7 +359,7 @@ export function DeepResearchPage() {
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                </button>
+                </div>
               ))}
             </div>
           </motion.div>

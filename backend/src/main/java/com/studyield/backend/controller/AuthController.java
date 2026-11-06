@@ -3,10 +3,15 @@ package com.studyield.backend.controller;
 import com.studyield.backend.dto.AuthDtos.AuthResponse;
 import com.studyield.backend.dto.AuthDtos.LoginRequest;
 import com.studyield.backend.dto.AuthDtos.RegisterRequest;
+import com.studyield.backend.dto.AuthDtos.TokenDto;
+import com.studyield.backend.security.JwtTokenProvider;
 import com.studyield.backend.service.AuthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -15,9 +20,11 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtTokenProvider tokenProvider;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, JwtTokenProvider tokenProvider) {
         this.authService = authService;
+        this.tokenProvider = tokenProvider;
     }
 
     @PostMapping("/register")
@@ -33,5 +40,22 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Refresh an access token. The frontend sends {refreshToken}; since this
+     * app issues a single self-contained JWT (used as both tokens), we validate
+     * the presented token and mint a fresh one when it is still verifiable.
+     */
+    @PostMapping("/refresh")
+    public ResponseEntity<TokenDto> refresh(@RequestBody Map<String, String> body) {
+        String refreshToken = body != null ? body.get("refreshToken") : null;
+        if (refreshToken == null || refreshToken.isBlank() || !tokenProvider.validateToken(refreshToken)) {
+            throw new IllegalArgumentException("Invalid refresh token");
+        }
+        UUID userId = tokenProvider.getUserIdFromJWT(refreshToken);
+        String email = tokenProvider.getEmailFromJWT(refreshToken);
+        String fresh = tokenProvider.generateToken(userId, email);
+        return ResponseEntity.ok(new TokenDto(fresh, fresh, 86400000L));
     }
 }

@@ -32,6 +32,13 @@ import {
 } from 'lucide-react';
 import { exportQuestionsToPdf } from '@/utils/exportPdf';
 import { cn } from '@/lib/utils';
+import { AiMarkdown } from '@/components/AiMarkdown';
+import {
+  normalizeExam,
+  normalizeExamQuestions,
+  type NormalizedExam,
+  type NormalizedExamQuestion,
+} from '@/utils/examClone';
 import {
   LineChart,
   Line,
@@ -53,30 +60,9 @@ interface ExamStyle {
   languageStyle: string;
 }
 
-interface ExamClone {
-  id: string;
-  title: string;
-  subject: string | null;
-  extractedStyle: ExamStyle | null;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  originalQuestionCount: number;
-  generatedQuestionCount: number;
-  createdAt: string;
-}
+interface ExamClone extends NormalizedExam {}
 
-interface ExamQuestion {
-  id: string;
-  examCloneId: string;
-  isOriginal: boolean;
-  type: string;
-  question: string;
-  options: string[] | null;
-  correctAnswer: string;
-  explanation: string | null;
-  difficulty: string;
-  topic: string | null;
-  order: number;
-}
+interface ExamQuestion extends NormalizedExamQuestion {}
 
 interface Analytics {
   totalAttempts: number;
@@ -115,7 +101,7 @@ const QUESTION_TYPE_LABELS: Record<string, string> = {
   fill_blank: 'Fill in the Blank',
 };
 
-type TabType = 'original' | 'generated' | 'analytics';
+type TabType = 'questions' | 'original' | 'generated' | 'analytics';
 
 export default function ExamDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -128,18 +114,19 @@ export default function ExamDetailPage() {
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabType>('original');
+  const [activeTab, setActiveTab] = useState<TabType>('questions');
 
   const fetchExam = useCallback(async () => {
     if (!id) return;
     try {
       setIsLoading(true);
       const [examRes, questionsRes] = await Promise.all([
-        api.get<ExamClone>(ENDPOINTS.examClone.get(id)),
-        api.get<ExamQuestion[]>(ENDPOINTS.examClone.questions(id)),
+        api.get(ENDPOINTS.examClone.get(id)),
+        api.get(ENDPOINTS.examClone.questions(id)),
       ]);
-      setExam(examRes.data);
-      setQuestions(questionsRes.data);
+      const normalized = normalizeExam(examRes.data);
+      setExam(normalized);
+      setQuestions(normalizeExamQuestions(questionsRes.data, examRes.data));
     } catch (err) {
       console.error('Failed to fetch exam:', err);
     } finally {
@@ -168,20 +155,28 @@ export default function ExamDetailPage() {
   }, [activeTab, fetchAnalytics]);
 
   const handleGenerateSuccess = (newQuestions: ExamQuestion[]) => {
-    setQuestions((prev) => [...prev, ...newQuestions]);
+    const normalized = normalizeExamQuestions(newQuestions, exam);
+    setQuestions((prev) => [...prev, ...normalized]);
     if (exam) {
       setExam({
         ...exam,
-        generatedQuestionCount: exam.generatedQuestionCount + newQuestions.length,
+        generatedQuestionCount: exam.generatedQuestionCount + normalized.length,
+        totalQuestions: exam.totalQuestions + normalized.length,
       });
     }
     setShowGenerateModal(false);
-    setActiveTab('generated');
+    setActiveTab('questions');
   };
 
   const originalQuestions = questions.filter((q) => q.isOriginal);
   const generatedQuestions = questions.filter((q) => !q.isOriginal);
-  const displayedQuestions = activeTab === 'original' ? originalQuestions : generatedQuestions;
+  // Backend marks every stored question as original, so a split view would
+  // leave the Generated tab permanently empty — fall back to one clean list.
+  const hasSplit = originalQuestions.length > 0 && generatedQuestions.length > 0;
+  const displayedQuestions =
+    activeTab === 'original' ? originalQuestions
+    : activeTab === 'generated' ? generatedQuestions
+    : questions;
 
   if (isLoading) {
     return (
@@ -375,31 +370,48 @@ export default function ExamDetailPage() {
         <div className="bg-card border border-border rounded-xl overflow-hidden">
           {/* Tabs */}
           <div className="flex items-center justify-between p-4 border-b border-border">
-            <div className="flex gap-2">
-              <button
-                onClick={() => setActiveTab('original')}
-                className={cn(
-                  'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-                  activeTab === 'original'
-                    ? 'bg-blue-500/10 text-blue-500'
-                    : 'hover:bg-muted text-muted-foreground'
-                )}
-              >
-                <BookOpen className="w-4 h-4 inline mr-2" />
-                {t('examDetail.original')} ({originalQuestions.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('generated')}
-                className={cn(
-                  'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-                  activeTab === 'generated'
-                    ? 'bg-green-500/10 text-green-500'
-                    : 'hover:bg-muted text-muted-foreground'
-                )}
-              >
-                <Sparkles className="w-4 h-4 inline mr-2" />
-                {t('examDetail.generated')} ({generatedQuestions.length})
-              </button>
+            <div className="flex gap-2 flex-wrap">
+              {hasSplit ? (
+                <>
+                  <button
+                    onClick={() => setActiveTab('original')}
+                    className={cn(
+                      'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+                      activeTab === 'original'
+                        ? 'bg-blue-500/10 text-blue-500'
+                        : 'hover:bg-muted text-muted-foreground'
+                    )}
+                  >
+                    <BookOpen className="w-4 h-4 inline mr-2" />
+                    {t('examDetail.original')} ({originalQuestions.length})
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('generated')}
+                    className={cn(
+                      'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+                      activeTab === 'generated'
+                        ? 'bg-green-500/10 text-green-500'
+                        : 'hover:bg-muted text-muted-foreground'
+                    )}
+                  >
+                    <Sparkles className="w-4 h-4 inline mr-2" />
+                    {t('examDetail.generated')} ({generatedQuestions.length})
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => setActiveTab('questions')}
+                  className={cn(
+                    'px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize',
+                    activeTab !== 'analytics'
+                      ? 'bg-green-500/10 text-green-500'
+                      : 'hover:bg-muted text-muted-foreground'
+                  )}
+                >
+                  <BookOpen className="w-4 h-4 inline mr-2" />
+                  {t('examDetail.questions')} ({questions.length})
+                </button>
+              )}
               <button
                 onClick={() => setActiveTab('analytics')}
                 className={cn(
@@ -614,7 +626,9 @@ function ExportPdfModal({
 // Analytics Tab Component
 function AnalyticsTab({ analytics }: { analytics: Analytics | null }) {
   const { t } = useTranslation();
-  if (!analytics || analytics.totalAttempts === 0) {
+  const attempts = analytics?.recentAttempts ?? [];
+  const totalAttempts = analytics?.totalAttempts ?? attempts.length;
+  if (!analytics || totalAttempts === 0) {
     return (
       <div className="text-center py-16">
         <BarChart3 className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
@@ -626,13 +640,20 @@ function AnalyticsTab({ analytics }: { analytics: Analytics | null }) {
     );
   }
 
-  const scoreData = analytics.recentAttempts
+  const scoreData = attempts
     .slice()
     .reverse()
     .map((a, i) => ({
       attempt: i + 1,
-      score: a.score,
+      score: typeof a.score === 'number' ? a.score : 0,
     }));
+
+  const topicPerformance = analytics.topicPerformance ?? [];
+  const difficultyPerformance = analytics.difficultyPerformance ?? [];
+  const improvementTrend = analytics.improvementTrend ?? 0;
+  const averageScore = analytics.averageScore ?? 0;
+  const bestScore = analytics.bestScore ?? 0;
+  const totalTimeSpent = analytics.totalTimeSpent ?? 0;
 
   return (
     <div className="p-6 space-y-6">
@@ -643,33 +664,33 @@ function AnalyticsTab({ analytics }: { analytics: Analytics | null }) {
             <Target className="w-4 h-4 text-purple-500" />
             <span className="text-xs text-muted-foreground">{t('examDetail.totalAttempts')}</span>
           </div>
-          <p className="text-2xl font-bold">{analytics.totalAttempts}</p>
+          <p className="text-2xl font-bold">{totalAttempts}</p>
         </div>
         <div className="bg-muted/50 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <BarChart3 className="w-4 h-4 text-blue-500" />
             <span className="text-xs text-muted-foreground">{t('examDetail.averageScore')}</span>
           </div>
-          <p className="text-2xl font-bold">{analytics.averageScore}%</p>
+          <p className="text-2xl font-bold">{averageScore}%</p>
         </div>
         <div className="bg-muted/50 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <Award className="w-4 h-4 text-amber-500" />
             <span className="text-xs text-muted-foreground">{t('examDetail.bestScore')}</span>
           </div>
-          <p className="text-2xl font-bold">{analytics.bestScore}%</p>
+          <p className="text-2xl font-bold">{bestScore}%</p>
         </div>
         <div className="bg-muted/50 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            {analytics.improvementTrend >= 0 ? (
+            {improvementTrend >= 0 ? (
               <TrendingUp className="w-4 h-4 text-green-500" />
             ) : (
               <TrendingDown className="w-4 h-4 text-red-500" />
             )}
             <span className="text-xs text-muted-foreground">{t('examDetail.trend')}</span>
           </div>
-          <p className={cn('text-2xl font-bold', analytics.improvementTrend >= 0 ? 'text-green-500' : 'text-red-500')}>
-            {analytics.improvementTrend >= 0 ? '+' : ''}{analytics.improvementTrend}%
+          <p className={cn('text-2xl font-bold', improvementTrend >= 0 ? 'text-green-500' : 'text-red-500')}>
+            {improvementTrend >= 0 ? '+' : ''}{improvementTrend}%
           </p>
         </div>
       </div>
@@ -707,11 +728,11 @@ function AnalyticsTab({ analytics }: { analytics: Analytics | null }) {
       {/* Topic & Difficulty Performance */}
       <div className="grid md:grid-cols-2 gap-6">
         {/* Topic Performance */}
-        {analytics.topicPerformance.length > 0 && (
+        {topicPerformance.length > 0 && (
           <div>
             <h3 className="font-medium mb-4">{t('examDetail.performanceByTopic')}</h3>
             <div className="space-y-3">
-              {analytics.topicPerformance.map((topic) => (
+              {topicPerformance.map((topic) => (
                 <div key={topic.topic}>
                   <div className="flex items-center justify-between text-sm mb-1">
                     <span>{topic.topic}</span>
@@ -738,12 +759,12 @@ function AnalyticsTab({ analytics }: { analytics: Analytics | null }) {
         )}
 
         {/* Difficulty Performance */}
-        {analytics.difficultyPerformance.length > 0 && (
+        {difficultyPerformance.length > 0 && (
           <div>
             <h3 className="font-medium mb-4">{t('examDetail.performanceByDifficulty')}</h3>
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={analytics.difficultyPerformance}>
+                <BarChart data={difficultyPerformance}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="difficulty" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <YAxis domain={[0, 100]} stroke="hsl(var(--muted-foreground))" fontSize={12} />
@@ -768,7 +789,7 @@ function AnalyticsTab({ analytics }: { analytics: Analytics | null }) {
         <div>
           <p className="text-sm text-muted-foreground">{t('examDetail.totalStudyTime')}</p>
           <p className="text-xl font-bold">
-            {Math.floor(analytics.totalTimeSpent / 3600)}h {Math.floor((analytics.totalTimeSpent % 3600) / 60)}m
+            {Math.floor(totalTimeSpent / 3600)}h {Math.floor((totalTimeSpent % 3600) / 60)}m
           </p>
         </div>
       </div>
@@ -886,7 +907,9 @@ function QuestionsTab({
                   {question.explanation && (
                     <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
                       <p className="text-xs font-medium text-blue-500 mb-1">{t('examDetail.explanation')}</p>
-                      <p className="text-sm">{question.explanation}</p>
+                      <div className="text-sm">
+                        <AiMarkdown text={question.explanation} compact />
+                      </div>
                     </div>
                   )}
                 </div>

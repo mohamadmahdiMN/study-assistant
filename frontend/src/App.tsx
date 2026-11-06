@@ -1,10 +1,11 @@
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'sonner';
 import { GlobalErrorOverlay } from '@/components/ui/GlobalErrorOverlay';
 import { useAuth } from '@/contexts/AuthContext';
 import { FullPageSpinner } from '@/components/ui/spinner';
+// Route-level code splitting: public pages load eagerly, dashboard pages lazy.
 import {
   HomePage,
   AboutPage,
@@ -17,7 +18,6 @@ import {
   CookiesPage,
   DataDeletionPage,
   SitemapPage,
-  TutorialPage,
   BlogPage,
   BlogPostPage,
   LoginPage,
@@ -26,62 +26,58 @@ import {
   ResetPasswordPage,
 } from '@/pages';
 import { OnboardingPage, PreOnboardingPage } from '@/pages';
-import {
-  DashboardHomePage,
-  StudySetsPage,
-  StudySetDetailPage,
-  CreateStudySetPage,
-  EditStudySetPage,
-  AddFlashcardPage,
-  EditFlashcardPage,
-  StudySessionPage,
-  QuizPage,
-  MatchGamePage,
-  AnalyticsPage,
-  LiveQuizPage,
-  NotificationsPage,
-  CreateNotePage,
-  NoteDetailPage,
-  EditNotePage,
-  GenerateNotePage,
-  ExamClonePage,
-  ExamDetailPage,
-  PracticeExamPage,
-  ReviewQueuePage,
-  CollaborativeExamPage,
-  BadgesPage,
-  LeaderboardPage,
-  BookmarksPage,
-  ProblemInputPage,
-  CameraScanPage,
-  SolvingProgressPage,
-  SolutionPage,
-  ProblemHistoryPage,
-  SimilarProblemsPage,
-  StudyBuddyChatPage,
-  HintModePage,
-  PracticeQuizPage,
-  ConceptMapPage,
-  FormulaCardsPage,
-  BatchSolverPage,
-  SolverBookmarksPage,
-  TeachBackPage,
-  TeachBackSessionPage,
-
-  LearningPathsPage,
-  LearningPathDetailPage,
-  DeepResearchPage,
-  ResearchProgressPage,
-  ResearchReportPage,
-  ResearchHistoryPage,
-  SettingsPage,
-  ProfileEditPage,
-  AccountSettingsPage,
-  NotificationSettingsPage,
-  AppearanceSettingsPage,
-  ChatPage,
-  ChatHistoryPage,
-} from '@/pages/dashboard';
+const DashboardHomePage = lazy(() => import('@/pages/dashboard/DashboardHomePage').then((m) => ({ default: m.DashboardHomePage })));
+const StudySetsPage = lazy(() => import('@/pages/dashboard/StudySetsPage').then((m) => ({ default: m.StudySetsPage })));
+const StudySetDetailPage = lazy(() => import('@/pages/dashboard/StudySetDetailPage').then((m) => ({ default: m.StudySetDetailPage })));
+const CreateStudySetPage = lazy(() => import('@/pages/dashboard/CreateStudySetPage').then((m) => ({ default: m.CreateStudySetPage })));
+const EditStudySetPage = lazy(() => import('@/pages/dashboard/EditStudySetPage').then((m) => ({ default: m.EditStudySetPage })));
+const AddFlashcardPage = lazy(() => import('@/pages/dashboard/AddFlashcardPage').then((m) => ({ default: m.AddFlashcardPage })));
+const EditFlashcardPage = lazy(() => import('@/pages/dashboard/EditFlashcardPage').then((m) => ({ default: m.EditFlashcardPage })));
+const StudySessionPage = lazy(() => import('@/pages/dashboard/StudySessionPage').then((m) => ({ default: m.StudySessionPage })));
+const QuizPage = lazy(() => import('@/pages/dashboard/QuizPage').then((m) => ({ default: m.QuizPage })));
+const MatchGamePage = lazy(() => import('@/pages/dashboard/MatchGamePage').then((m) => ({ default: m.MatchGamePage })));
+const AnalyticsPage = lazy(() => import('@/pages/dashboard/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+const LiveQuizPage = lazy(() => import('@/pages/dashboard/LiveQuizPage').then((m) => ({ default: m.LiveQuizPage })));
+const NotificationsPage = lazy(() => import('@/pages/dashboard/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const CreateNotePage = lazy(() => import('@/pages/dashboard/CreateNotePage').then((m) => ({ default: m.CreateNotePage })));
+const NoteDetailPage = lazy(() => import('@/pages/dashboard/NoteDetailPage').then((m) => ({ default: m.NoteDetailPage })));
+const EditNotePage = lazy(() => import('@/pages/dashboard/EditNotePage').then((m) => ({ default: m.EditNotePage })));
+const GenerateNotePage = lazy(() => import('@/pages/dashboard/GenerateNotePage').then((m) => ({ default: m.GenerateNotePage })));
+const ExamClonePage = lazy(() => import('@/pages/dashboard/ExamClonePage'));
+const ExamDetailPage = lazy(() => import('@/pages/dashboard/ExamDetailPage'));
+const PracticeExamPage = lazy(() => import('@/pages/dashboard/PracticeExamPage'));
+const ReviewQueuePage = lazy(() => import('@/pages/dashboard/ReviewQueuePage'));
+const CollaborativeExamPage = lazy(() => import('@/pages/dashboard/CollaborativeExamPage'));
+const BadgesPage = lazy(() => import('@/pages/dashboard/BadgesPage'));
+const BookmarksPage = lazy(() => import('@/pages/dashboard/BookmarksPage'));
+const ProblemInputPage = lazy(() => import('@/pages/dashboard/ProblemInputPage'));
+const CameraScanPage = lazy(() => import('@/pages/dashboard/CameraScanPage'));
+const SolvingProgressPage = lazy(() => import('@/pages/dashboard/SolvingProgressPage'));
+const SolutionPage = lazy(() => import('@/pages/dashboard/SolutionPage'));
+const ProblemHistoryPage = lazy(() => import('@/pages/dashboard/ProblemHistoryPage'));
+const SimilarProblemsPage = lazy(() => import('@/pages/dashboard/SimilarProblemsPage'));
+const StudyBuddyChatPage = lazy(() => import('@/pages/dashboard/StudyBuddyChatPage'));
+const HintModePage = lazy(() => import('@/pages/dashboard/HintModePage'));
+const PracticeQuizPage = lazy(() => import('@/pages/dashboard/PracticeQuizPage'));
+const ConceptMapPage = lazy(() => import('@/pages/dashboard/ConceptMapPage'));
+const FormulaCardsPage = lazy(() => import('@/pages/dashboard/FormulaCardsPage'));
+const BatchSolverPage = lazy(() => import('@/pages/dashboard/BatchSolverPage'));
+const SolverBookmarksPage = lazy(() => import('@/pages/dashboard/SolverBookmarksPage'));
+const TeachBackPage = lazy(() => import('@/pages/dashboard/TeachBackPage'));
+const TeachBackSessionPage = lazy(() => import('@/pages/dashboard/TeachBackSessionPage'));
+const LearningPathsPage = lazy(() => import('@/pages/dashboard/LearningPathsPage'));
+const LearningPathDetailPage = lazy(() => import('@/pages/dashboard/LearningPathDetailPage'));
+const DeepResearchPage = lazy(() => import('@/pages/dashboard/DeepResearchPage'));
+const ResearchProgressPage = lazy(() => import('@/pages/dashboard/ResearchProgressPage'));
+const ResearchReportPage = lazy(() => import('@/pages/dashboard/ResearchReportPage'));
+const ResearchHistoryPage = lazy(() => import('@/pages/dashboard/ResearchHistoryPage'));
+const SettingsPage = lazy(() => import('@/pages/dashboard/SettingsPage'));
+const ProfileEditPage = lazy(() => import('@/pages/dashboard/ProfileEditPage'));
+const AccountSettingsPage = lazy(() => import('@/pages/dashboard/AccountSettingsPage'));
+const NotificationSettingsPage = lazy(() => import('@/pages/dashboard/NotificationSettingsPage'));
+const AppearanceSettingsPage = lazy(() => import('@/pages/dashboard/AppearanceSettingsPage'));
+const ChatPage = lazy(() => import('@/pages/dashboard/ChatPage'));
+const ChatHistoryPage = lazy(() => import('@/pages/dashboard/ChatHistoryPage'));
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
 import { Home } from 'lucide-react';
@@ -171,6 +167,7 @@ function App() {
       <Toaster richColors position="top-right" closeButton />
       <GlobalErrorOverlay />
       <ScrollToTop />
+      <Suspense fallback={<FullPageSpinner />}>
       <Routes location={location} key={location.pathname}>
         {/* Public marketing routes */}
       <Route path="/" element={<HomePage />} />
@@ -184,7 +181,6 @@ function App() {
       <Route path="/cookies" element={<CookiesPage />} />
       <Route path="/data-deletion" element={<DataDeletionPage />} />
       <Route path="/sitemap" element={<SitemapPage />} />
-      <Route path="/tutorial" element={<TutorialPage />} />
       <Route path="/blog" element={<BlogPage />} />
       <Route path="/blog/:slug" element={<BlogPostPage />} />
 
@@ -428,14 +424,6 @@ function App() {
         element={
           <ProtectedRoute>
             <BadgesPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dashboard/exam-clone/leaderboard"
-        element={
-          <ProtectedRoute>
-            <LeaderboardPage />
           </ProtectedRoute>
         }
       />
@@ -688,6 +676,7 @@ function App() {
         {/* 404 */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

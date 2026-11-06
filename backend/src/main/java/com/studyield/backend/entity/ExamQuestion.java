@@ -1,5 +1,6 @@
 package com.studyield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ public class ExamQuestion {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "exam_clone_id", nullable = false)
+    @JsonIgnore
     private ExamClone examClone;
 
     private Integer questionNumber = 1;
@@ -59,6 +61,28 @@ public class ExamQuestion {
     public void setExplanation(String explanation) { this.explanation = explanation; }
     public Integer getPoints() { return points; }
     public void setPoints(Integer points) { this.points = points; }
+    @jakarta.persistence.Transient
+    public String getExamCloneId() { return examClone != null && examClone.getId() != null ? examClone.getId().toString() : null; }
+    /** Frontend expects `question` (not questionText) and `options` as a parsed array. */
+    @jakarta.persistence.Transient
+    public String getQuestion() { return questionText; }
+    @jakarta.persistence.Transient
+    public java.util.List<String> getOptions() {
+        try {
+            if (optionsJson == null || optionsJson.isBlank()) return java.util.List.of();
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode n = m.readTree(optionsJson);
+            if (n.isArray()) {
+                java.util.List<String> out = new java.util.ArrayList<>();
+                n.forEach(e -> out.add(e.asText()));
+                return out;
+            }
+        } catch (Exception ignored) {
+        }
+        return java.util.List.of();
+    }
+    @jakarta.persistence.Transient
+    public boolean getIsOriginal() { return true; }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

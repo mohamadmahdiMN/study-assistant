@@ -16,8 +16,6 @@ import {
 } from 'lucide-react';
 import { researchService } from '@/services/research';
 import type { ResearchSession } from '@/services/research';
-import { io } from 'socket.io-client';
-import { API_CONFIG } from '@/config/api';
 
 const PHASES = [
   {
@@ -66,11 +64,10 @@ export function ResearchProgressPage() {
   const navigate = useNavigate();
   const [session, setSession] = useState<ResearchSession | null>(null);
   const [currentStage, setCurrentStage] = useState('pending');
-  const [progressMessage, setProgressMessage] = useState('');
   const [percentage, setPercentage] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const socketRef = useRef<ReturnType<typeof io> | null>(null);
   const startedRef = useRef(false);
+  const attemptsRef = useRef(0);
 
   const fetchSession = useCallback(async () => {
     if (!id) return;
@@ -106,67 +103,43 @@ export function ResearchProgressPage() {
     });
   }, [id]);
 
-  // Connect WebSocket for real-time progress, then start research
+  // Poll the session until it finishes. Synthesis runs on the backend inside
+  // create/start, so this typically resolves on the first fetch.
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
 
-    // First fetch initial session state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    fetchSession().then((done) => {
-      if (done) return;
-
-      // Set up WebSocket
-      try {
-        const url = new URL(API_CONFIG.baseURL);
-        const wsUrl = url.origin + '/research';
-        const token = localStorage.getItem('accessToken');
-        const socket = io(wsUrl, {
-          path: '/socket.io',
-          transports: ['websocket', 'polling'],
-          auth: { token },
-        });
-
-        socket.on('connect', () => {
-          // Subscribe first, THEN start research
-          socket.emit('subscribe', { sessionId: id });
-          // Small delay to ensure subscription is processed before start
-          setTimeout(() => startResearch(), 300);
-        });
-
-        socket.on('progress', (data: { stage: string; percentage: number; message: string }) => {
-          setCurrentStage(data.stage);
-          setPercentage(data.percentage);
-          setProgressMessage(data.message);
-        });
-
-        socket.on('complete', () => {
-          setCurrentStage('completed');
-          setPercentage(100);
-        });
-
-        socket.on('connect_error', () => {
-          // WebSocket failed — start via REST and rely on polling
-          startResearch();
-        });
-
-        socketRef.current = socket;
-      } catch {
-        // WebSocket setup failed, start via REST
-        startResearch();
+    const stopPolling = () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
       }
+    };
 
-      // Poll as fallback
-      pollRef.current = setInterval(async () => {
-        const finished = await fetchSession();
-        if (finished && pollRef.current) {
-          clearInterval(pollRef.current);
-        }
-      }, 3000);
+    const poll = async () => {
+      attemptsRef.current += 1;
+      const finished = await fetchSession();
+      if (cancelled || finished) {
+        stopPolling();
+        return;
+      }
+      if (attemptsRef.current >= 40) {
+        // ~100s without a terminal state — stop instead of polling forever.
+        stopPolling();
+        if (!cancelled) setCurrentStage('failed');
+      }
+    };
+
+    fetchSession().then((done) => {
+      if (cancelled || done) return;
+      // Only re-run generation for sessions that are still pending.
+      startResearch();
+      pollRef.current = setInterval(poll, 2500);
     });
 
     return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-      socketRef.current?.disconnect();
+      cancelled = true;
+      stopPolling();
     };
   }, [id, fetchSession, startResearch]);
 
@@ -220,7 +193,13 @@ export function ResearchProgressPage() {
           className="mb-8"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">{progressMessage || t('researchProgress.starting')}</span>
+            <span className="text-xs text-muted-foreground">
+              {currentStage === 'completed'
+                ? t('researchProgress.researchComplete')
+                : currentStage === 'failed'
+                  ? t('researchProgress.researchFailed')
+                  : t('researchProgress.starting')}
+            </span>
             <span className="text-xs font-medium">{percentage}%</span>
           </div>
           <div className="h-2 bg-muted rounded-full overflow-hidden">

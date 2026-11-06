@@ -50,6 +50,17 @@ public class NoteController {
         return ResponseEntity.ok(noteService.getNote(id));
     }
 
+    /** Toggle pin — the frontend posts here with an empty body. */
+    @PostMapping("/notes/{id}/pin")
+    public ResponseEntity<Note> togglePin(@PathVariable @NonNull UUID id) {
+        return ResponseEntity.ok(noteService.togglePin(id));
+    }
+
+    @PostMapping("/notes/{id}/pin/toggle")
+    public ResponseEntity<Note> togglePinAlias(@PathVariable @NonNull UUID id) {
+        return ResponseEntity.ok(noteService.togglePin(id));
+    }
+
     @PutMapping("/notes/{id}")
     public ResponseEntity<Note> updateNote(@PathVariable @NonNull UUID id, @RequestBody @NonNull CreateNoteRequest req) {
         return ResponseEntity.ok(noteService.updateNote(id, req));
