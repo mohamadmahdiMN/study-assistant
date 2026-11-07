@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.studyield.backend.dto.ContentDtos.CreateStudySetRequest;
 import com.studyield.backend.entity.StudySet;
 import com.studyield.backend.entity.User;
@@ -32,12 +34,15 @@ public class StudySetService {
 
     @Transactional(readOnly = true)
     public StudySet getStudySet(@NonNull UUID id) {
-        return studySetRepository.findById(id)
+        StudySet resource = studySetRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Study set not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
     public StudySet createStudySet(@NonNull UUID userId, @NonNull CreateStudySetRequest req) {
+        if (req.getTitle() == null || req.getTitle().isBlank()) throw new IllegalArgumentException("Study set title is required");
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
 
@@ -67,6 +72,7 @@ public class StudySetService {
 
     @Transactional
     public void deleteStudySet(@NonNull UUID id) {
+        getStudySet(id);
         studySetRepository.deleteById(id);
     }
 }

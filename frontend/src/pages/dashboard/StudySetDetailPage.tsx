@@ -586,7 +586,9 @@ function AttemptReviewModal({
                             answer.isCorrect ? 'text-green-500' : 'text-red-500'
                           )}
                         >
-                          {answer.userAnswer || '(no answer)'}
+                          {(/^\d+$/.test(answer.userAnswer)
+                            ? question.options?.[Number(answer.userAnswer)] ?? answer.userAnswer
+                            : answer.userAnswer) || '(no answer)'}
                         </span>
                       </p>
                       {!answer.isCorrect && (

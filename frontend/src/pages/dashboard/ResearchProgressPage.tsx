@@ -130,7 +130,7 @@ export function ResearchProgressPage() {
       }
     };
 
-    fetchSession().then((done) => {
+    Promise.resolve().then(fetchSession).then((done) => {
       if (cancelled || done) return;
       // Only re-run generation for sessions that are still pending.
       startResearch();

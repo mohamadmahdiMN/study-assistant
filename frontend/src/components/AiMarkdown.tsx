@@ -13,18 +13,15 @@ function looksLikeLatex(s: string): boolean {
 }
 
 function SafeMath({ math, block }: { math: string; block?: boolean }) {
-  try {
-    if (block) {
-      return (
-        <div className="my-3 overflow-x-auto rounded-lg bg-muted/40 border border-border/60 px-4 py-3" dir="ltr">
-          <BlockMath math={math} />
-        </div>
-      );
-    }
-    return <InlineMath math={math} />;
-  } catch {
-    return <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]" dir="ltr">{math}</code>;
+  const renderError = () => <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]" dir="ltr">{math}</code>;
+  if (block) {
+    return (
+      <div className="my-3 overflow-x-auto rounded-lg bg-muted/40 border border-border/60 px-4 py-3" dir="ltr">
+        <BlockMath math={math} renderError={renderError} />
+      </div>
+    );
   }
+  return <InlineMath math={math} renderError={renderError} />;
 }
 
 /** Split text into math ($$..$$ / $..$) and plain segments, preserving order. */

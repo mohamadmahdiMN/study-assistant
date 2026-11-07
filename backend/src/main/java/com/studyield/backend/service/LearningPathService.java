@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -44,12 +46,15 @@ public class LearningPathService {
 
     @Transactional(readOnly = true)
     public LearningPath getPath(@NonNull UUID id) {
-        return learningPathRepository.findById(id)
+        LearningPath resource = learningPathRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Learning path not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
     public void deletePath(@NonNull UUID id) {
+        getPath(id);
         if (!learningPathRepository.existsById(id)) {
             throw new IllegalArgumentException("Learning path not found with ID: " + id);
         }

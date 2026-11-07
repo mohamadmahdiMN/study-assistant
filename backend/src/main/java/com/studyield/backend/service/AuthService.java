@@ -80,6 +80,17 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional
+    public void changePassword(java.util.UUID userId, String oldPassword, String newPassword) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (oldPassword == null || !passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Current password is incorrect");
+        }
+        if (newPassword == null || newPassword.length() < 8) throw new IllegalArgumentException("New password must have at least 8 characters");
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
+
     @Transactional(readOnly = true)
     public UserDto mapToUserDto(@NonNull User user) {
         return UserDto.builder()

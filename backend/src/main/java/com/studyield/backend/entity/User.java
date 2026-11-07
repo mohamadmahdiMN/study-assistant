@@ -24,6 +24,9 @@ public class User {
     private String avatarUrl;
 
     private String role = "user";
+    @Column(columnDefinition = "TEXT")
+    @JsonIgnore
+    private String preferencesJson;
     @JsonIgnore
     private String googleId;
     @JsonIgnore
@@ -91,6 +94,8 @@ public class User {
     public void setName(String name) { this.name = name; }
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public String getPreferencesJson() { return preferencesJson; }
+    public void setPreferencesJson(String value) { preferencesJson = value; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
     public String getGoogleId() { return googleId; }

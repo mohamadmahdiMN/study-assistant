@@ -22,8 +22,13 @@ public class AuthDtos {
     }
 
     public static class RegisterRequest {
+        @jakarta.validation.constraints.NotBlank
         private String name;
+        @jakarta.validation.constraints.NotBlank
+        @jakarta.validation.constraints.Email
         private String email;
+        @jakarta.validation.constraints.NotBlank
+        @jakarta.validation.constraints.Size(min = 8, max = 128)
         private String password;
 
         public RegisterRequest() {}

@@ -15,6 +15,10 @@ public class DocumentEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_set_id")
+    private StudySet studySet;
+
     @Column(nullable = false)
     private String filename;
 
@@ -63,8 +67,13 @@ public class DocumentEntity {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public StudySet getStudySet() { return studySet; }
+    public void setStudySet(StudySet studySet) { this.studySet = studySet; }
+    public String getStudySetId() { return studySet != null ? studySet.getId().toString() : null; }
     public String getFilename() { return filename; }
     public void setFilename(String filename) { this.filename = filename; }
     public String getOriginalFilename() { return originalFilename; }

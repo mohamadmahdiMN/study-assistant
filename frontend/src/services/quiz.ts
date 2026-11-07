@@ -27,8 +27,14 @@ export const quizService = {
   },
 
   async getQuestions(id: string): Promise<QuizQuestion[]> {
-    const response = await api.get(ENDPOINTS.quiz.questions(id));
-    return response.data;
+    const response = await api.get<Array<Omit<QuizQuestion, 'correctAnswer'> & { correctAnswer: string | number }>>(ENDPOINTS.quiz.questions(id));
+    return response.data.map((question) => ({
+      ...question,
+      type: question.type || 'multiple_choice',
+      correctAnswer: typeof question.correctAnswer === 'number'
+        ? question.options?.[question.correctAnswer] ?? String(question.correctAnswer)
+        : question.correctAnswer,
+    }));
   },
 
   async getAttempts(quizId: string): Promise<QuizAttempt[]> {

@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface DocumentRepository extends JpaRepository<DocumentEntity, UUID> {
     List<DocumentEntity> findByUser_IdOrderByCreatedAtDesc(UUID userId);
+    List<DocumentEntity> findByStudySet_Id(UUID studySetId);
 }

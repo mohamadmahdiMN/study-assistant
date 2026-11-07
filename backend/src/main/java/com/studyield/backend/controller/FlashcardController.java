@@ -117,12 +117,9 @@ public class FlashcardController {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Cards due for spaced-repetition review. Scheduling metadata is not
-     * modeled yet, so this returns an empty list (HTTP 200) instead of 405.
-     */
+    /** Cards due for review, scoped to the signed-in user. */
     @GetMapping("/flashcards/due")
-    public ResponseEntity<List<Flashcard>> getDueFlashcards() {
-        return ResponseEntity.ok(Collections.emptyList());
+    public ResponseEntity<List<Flashcard>> getDueFlashcards(org.springframework.security.core.Authentication authentication) {
+        return ResponseEntity.ok(flashcardService.getDueFlashcards(UUID.fromString(authentication.getName())));
     }
 }

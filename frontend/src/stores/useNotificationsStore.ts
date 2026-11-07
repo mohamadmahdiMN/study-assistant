@@ -3,6 +3,8 @@ import api from '@/services/api';
 import { ENDPOINTS } from '@/config/api';
 import type { Notification, NotificationPreferences } from '@/types';
 
+type NotificationList = Notification[] | { data?: Notification[]; total?: number; unreadCount?: number };
+
 interface NotificationsState {
   notifications: Notification[];
   unreadCount: number;
@@ -36,16 +38,17 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   fetchNotifications: async (page = 1, limit = 20) => {
     set({ isLoading: true });
     try {
-      const response = await api.get<any>(ENDPOINTS.notifications.list, {
+      const response = await api.get<NotificationList>(ENDPOINTS.notifications.list, {
         params: { page, limit },
       });
       const rawData = response.data;
+      const meta = Array.isArray(rawData) ? {} : rawData;
       const list = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.data) ? rawData.data : []);
-      const unread = list.filter((n: any) => !n.isRead && !n.is_read).length;
+      const unread = list.filter((n) => !n.isRead).length;
       set({
         notifications: list,
-        total: rawData?.total ?? list.length,
-        unreadCount: rawData?.unreadCount ?? unread,
+        total: meta.total ?? list.length,
+        unreadCount: meta.unreadCount ?? unread,
         isLoading: false,
       });
     } catch (error) {
@@ -56,13 +59,14 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
 
   fetchUnreadCount: async () => {
     try {
-      const response = await api.get<any>(ENDPOINTS.notifications.list, {
+      const response = await api.get<NotificationList>(ENDPOINTS.notifications.list, {
         params: { page: 1, limit: 100 },
       });
       const rawData = response.data;
+      const meta = Array.isArray(rawData) ? {} : rawData;
       const list = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.data) ? rawData.data : []);
-      const unread = list.filter((n: any) => !n.isRead && !n.is_read).length;
-      set({ unreadCount: rawData?.unreadCount ?? unread });
+      const unread = list.filter((n) => !n.isRead).length;
+      set({ unreadCount: meta.unreadCount ?? unread });
     } catch (error) {
       console.error('Failed to fetch unread count:', error);
     }

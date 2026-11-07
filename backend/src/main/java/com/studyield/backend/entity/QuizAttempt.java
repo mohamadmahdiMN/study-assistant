@@ -23,6 +23,7 @@ public class QuizAttempt {
     private Quiz quiz;
 
     private Double scorePercentage;
+    private Integer timeSpent;
 
     @Column(columnDefinition = "TEXT")
     private String userAnswersJson;
@@ -69,7 +70,8 @@ public class QuizAttempt {
     public void setTotalQuestions(Integer totalQuestions) { this.totalQuestionsOverride = totalQuestions; }
     private Integer totalQuestionsOverride;
     @jakarta.persistence.Transient
-    public int getTimeSpent() { return 0; }
+    public int getTimeSpent() { return timeSpent != null ? timeSpent : 0; }
+    public void setTimeSpent(Integer timeSpent) { this.timeSpent = timeSpent; }
     @jakarta.persistence.Transient
     public LocalDateTime getCreatedAt() { return startedAt; }
 

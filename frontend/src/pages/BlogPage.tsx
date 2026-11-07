@@ -225,7 +225,7 @@ export function BlogPage() {
     const fetchPosts = async () => {
       setLoading(true);
       try {
-        const res: any = await blogService.list({
+        const res = await blogService.list({
           page,
           limit: 12,
           category: activeCategory !== 'all' ? activeCategory : undefined,

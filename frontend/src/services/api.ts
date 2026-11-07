@@ -2,7 +2,7 @@ import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestCo
 import { toast } from 'sonner';
 import { API_CONFIG } from '@/config/api';
 import { tokenStorage } from './auth';
-import { triggerGlobalError } from '@/components/ui/GlobalErrorOverlay';
+import { triggerGlobalError } from '@/lib/httpErrors';
 
 interface RetryableRequest extends InternalAxiosRequestConfig {
   _retry?: boolean;

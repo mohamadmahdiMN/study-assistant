@@ -120,7 +120,7 @@ export const useLiveQuizStore = create<LiveQuizState>((set, get) => {
       const existing = get().socket;
       if (existing?.connected) return;
 
-      const url = new URL(API_CONFIG.baseURL);
+      const url = new URL(API_CONFIG.baseURL, window.location.origin);
       const wsUrl = url.origin + '/live-quiz';
       const token = tokenStorage.getAccessToken();
 

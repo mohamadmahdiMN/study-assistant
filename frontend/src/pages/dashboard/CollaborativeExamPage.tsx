@@ -95,7 +95,7 @@ export default function CollaborativeExamPage() {
 
   // Connect to socket
   useEffect(() => {
-    const url = new URL(API_CONFIG.baseURL);
+    const url = new URL(API_CONFIG.baseURL, window.location.origin);
     const wsUrl = url.origin + '/exam-clone';
     const token = localStorage.getItem('accessToken');
 

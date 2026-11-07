@@ -1,0 +1,94 @@
+{
+  "boards": [
+    {
+      "id": "B1",
+      "title": "Backlog",
+      "status": "active",
+      "order": 0
+    },
+    {
+      "id": "FS",
+      "title": "First steps",
+      "status": "planned",
+      "order": 1
+    },
+    {
+      "id": "UI",
+      "title": "UI improvements",
+      "status": "active",
+      "order": 2
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FS-T01",
+      "boardId": "FS",
+      "title": "Require authentication for non-public API routes",
+      "ownerId": null,
+      "status": "todo",
+      "needs": [],
+      "prNumber": null,
+      "description": "Proposed only; do not assign or implement yet. SecurityConfig currently uses anyRequest().permitAll(), so the JWT filter does not enforce authentication. In one branch/PR, require authentication outside the existing public route allowlist and return 401 for missing or invalid credentials. Preserve intended public auth/blog/OpenAPI routes and CORS preflight. This establishes authentication only; resource ownership authorization is a separate known gap, including study-set read/update/delete.",
+      "files": [
+        "backend/src/main/java/com/studyield/backend/config/SecurityConfig.java",
+        "backend/src/test/java/com/studyield/backend/security/SecurityConfigTest.java"
+      ],
+      "doneWhen": "An H2-backed MockMvc regression test proves an actual private endpoint (e.g. GET /study-sets/{id}, under context /api) returns 401 without a token and with an invalid/expired token; a valid JWT for a persisted user reaches the endpoint. Representative public blog/auth/docs requests and OPTIONS preflight remain accessible as intended. Run sh mvnw test from backend (wrapper is tracked without executable permission) and record results. No ownership, OAuth, CORS-policy redesign, or unrelated service changes. One branch, one PR; user merges.",
+      "note": null
+    },
+    {
+      "id": "FS-T02",
+      "boardId": "FS",
+      "title": "Make frontend type-check scripts check referenced projects",
+      "ownerId": null,
+      "status": "todo",
+      "needs": [],
+      "prNumber": null,
+      "description": "Proposed only; do not assign or implement yet. frontend/tsconfig.json contains files:[] and project references, while build:check and typecheck use tsc --noEmit, which does not traverse those references. In one branch/PR, use the existing TypeScript project configuration to make the one-shot and watch commands check both app and Vite config sources. Ensure build:prod retains a real type-check gate. No dependencies or broad source cleanup.",
+      "files": [
+        "frontend/package.json"
+      ],
+      "doneWhen": "build:check checks tsconfig.app.json and tsconfig.node.json, exits nonzero for an intentional temporary type error in either project, and does not emit application JS. typecheck provides equivalent coverage in watch mode. build and build:prod retain type validation. Remove temporary probes and report existing source diagnostics separately; do not fix unrelated app errors in this PR. Record npm run build:check, npm run build, and npm run lint outcomes with dependencies available. One branch, one PR; user merges.",
+      "note": null
+    },
+    {
+      "id": "FS-T03",
+      "boardId": "FS",
+      "title": "Correct local startup and validation documentation",
+      "ownerId": null,
+      "status": "todo",
+      "needs": [
+        "FS-T01",
+        "FS-T02"
+      ],
+      "prNumber": null,
+      "description": "Proposed only; do not assign or implement yet. In one documentation-only branch/PR, reconcile README.md and PROJECT_GUIDE.md with package-lock engines, pom.xml, Vite settings, application properties, and the existing H2 profile. Document Java 21 baseline, Node ^20.19.0 || >=22.12.0, npm/Maven wrapper, MySQL credentials/database requirements and an ephemeral H2 alternative. Explain ports, VITE_API_URL, optional GROQ_API_KEY/OPENROUTER_API_KEY for AI, and the frontend-only dev login limitation. For HQ users, variables belong in Settings → Sandbox → App variables followed by restart, not a sandbox env file. Replace inaccurate automatic-authentication/CORS claims with verified behavior after FS-T01, and document the remaining resource-owner authorization gap. Do not add features or repeat unverified module counts.",
+      "files": [
+        "README.md",
+        "PROJECT_GUIDE.md"
+      ],
+      "doneWhen": "Both docs agree on prerequisites and provide exact frontend npm ci/npm run dev and backend sh mvnw spring-boot:run commands plus -Dspring-boot.run.profiles=h2 for a disposable run. Explain mvnw is tracked without executable permission and use sh rather than requiring a permission change. Include npm run build:check, npm run build, npm run lint, sh mvnw clean compile, and sh mvnw test; reflect FS-T02's corrected checks. Explain datasource username/password and JWT properties have literal defaults, with environment overrides SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD, and JWT_SECRET; never print credential values. Clearly distinguish configured behavior from checks actually run, H2 data loss on restart, and AI provider requirements. Verify documented commands/config references against the repo. One branch, one PR; user merges after FS-T01 and FS-T02.",
+      "note": null
+    },
+    {
+      "id": "UI-T01",
+      "boardId": "UI",
+      "title": "Polish dashboard home and shared navigation",
+      "ownerId": "dwight",
+      "status": "in-review",
+      "needs": [],
+      "prNumber": 1,
+      "description": "Implement the user's 'make ui better' request as a focused dashboard pass, assuming /dashboard unless the lead forwards another choice. One branch, one PR. Direction: calm, practical study workspace; retain existing Learnyx branding, green accent, i18n, real data and all features. Read applicable AGENTS.md plus 21st-ui-build, uncodixfy and Ponytail skills in your sandbox. Audit current view before editing. Improve DashboardHomePage hierarchy: make continue-study / create-study-set easy to find, use compact readable statistics, consistent action/list treatment, and quieter secondary/upgrade areas. Remove dashboard-only ornamental wave/Lottie remote fetch and excessive entrance animation when it does not convey state. Preserve data fetching, XP behavior and destinations; do not invent stats or working features. Improve shared DashboardLayout: neutral brand text, consistent spacing/icons, useful active nav indication on nested routes, visible keyboard focus, accessible mobile menu and user menu dismissal (Escape/outside click where appropriate); support Persian RTL and dark mode. Prefer existing Button/Card/Spinner and Lucide primitives, local class overrides over global token changes. The existing global Button uses gradients: override within these scoped files instead of altering shared button defaults. No backend/auth/API changes, route additions, dependency additions, broad redesign, or First steps implementation. Follow 21st workflow: read design context or init if CLI available; search focused dashboard patterns before implementing, use inspiration only when it helps; if CLI/tooling unavailable record limitation and reuse inspected primitives. New behavior must receive a small meaningful regression check using existing tooling; do not introduce a test framework for styling. Communicate blockers to lead, including any dependency-install restriction carried from the first-run instruction. You may prepare a branch and PR for this new implementation request; never merge.",
+      "files": [
+        "frontend/src/pages/dashboard/DashboardHomePage.tsx",
+        "frontend/src/layouts/DashboardLayout.tsx",
+        "frontend/src/locales/en.json",
+        "frontend/src/locales/fa.json",
+        ".21st/design.json",
+        ".21st/DESIGN.md"
+      ],
+      "doneWhen": "Dashboard and shared shell look coherent at 375px and 1440px with no horizontal overflow, readable contrast, and consistent 4/8px spacing. Preserve continue-study, all quick actions, statistics, recent sets, upcoming exams, XP, upgrade/login/logout and language switching; no fake or newly dead controls. Test populated, empty and loading states plus English/Persian RTL, light/dark and reduced motion; keyboard-check nav/mobile and user menus, active nested links, focus visibility. Capture before/after screenshots when feasible, run npm run build and npm run lint, and targeted checks for changed files; build:check currently misses TS project references, so do not rely on it. Record existing baseline failures separately and run 21st review on changed paths if available. Report changed files, screenshots, validation evidence and remaining limits with PR URL. Keep to allowed files; ask lead for scope expansion only if a concrete blocker requires it. One branch, one PR; user merges.",
+      "note": "UI-T01 ready: https://github.com/mohamadmahdiMN/study-assistant/pull/1 (a21eeea). Four scoped files only. Build/targeted ESLint/diff checks pass; full lint logs byte-identical to baseline: 47 issues, 34 errors/13 warnings. Native Chrome QA: 1440×900, 375×812, English/Persian RTL, light/dark, reduced"
+    }
+  ]
+}

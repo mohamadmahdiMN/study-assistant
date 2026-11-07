@@ -13,6 +13,7 @@ public class ProblemSolvingSession {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private User user;
 
     @Column(nullable = false)
@@ -56,6 +57,28 @@ public class ProblemSolvingSession {
     public void setMode(String mode) { this.mode = mode; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getProblem() { return problemInput; }
+    public String getStatus() { return solutionOutputJson == null ? "pending" : "completed"; }
+    public Boolean getIsCorrect() { return null; }
+    public String getFinalAnswer() { return solution().path("finalAnswer").asText(""); }
+    public java.util.Map<String, String> getSolutionResult() {
+        StringBuilder output = new StringBuilder();
+        int index = 1;
+        for (var step : solution().path("steps")) {
+            output.append("Step ").append(index++).append(": ").append(step.path("title").asText())
+                    .append('\n').append(step.path("explanation").asText()).append("\n\n");
+        }
+        return java.util.Map.of("output", output.toString().trim());
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode solution() {
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readTree(solutionOutputJson == null ? "{}" : solutionOutputJson);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+            return com.fasterxml.jackson.databind.node.MissingNode.getInstance();
+        }
+    }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -52,12 +51,12 @@ public class QuizController {
 
     @GetMapping("/study-set/{studySetId}")
     public ResponseEntity<List<Quiz>> getQuizzesByStudySet(@PathVariable @NonNull UUID studySetId) {
-        return ResponseEntity.ok(Collections.emptyList());
+        return ResponseEntity.ok(quizService.getStudySetQuizzes(studySetId));
     }
 
     @GetMapping("/attempts/{attemptId}")
     public ResponseEntity<Object> getAttemptDetail(@PathVariable @NonNull UUID attemptId) {
-        return ResponseEntity.ok(Collections.emptyMap());
+        return ResponseEntity.ok(quizService.getAttemptDetail(attemptId));
     }
 
     @GetMapping("/{id}")
@@ -89,5 +88,10 @@ public class QuizController {
     public ResponseEntity<QuizAttempt> submitAttempt(@RequestHeader("Authorization") @NonNull String token, @PathVariable @NonNull UUID id, @RequestBody @NonNull SubmitQuizAttemptRequest req) {
         UUID userId = extractUserId(token);
         return ResponseEntity.ok(quizService.submitAttempt(userId, id, req));
+    }
+
+    @GetMapping("/{id}/attempts")
+    public ResponseEntity<List<QuizAttempt>> getAttempts(@PathVariable UUID id) {
+        return ResponseEntity.ok(quizService.getAttempts(id));
     }
 }

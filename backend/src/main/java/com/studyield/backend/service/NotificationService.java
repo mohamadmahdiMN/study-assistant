@@ -29,8 +29,21 @@ public class NotificationService {
     public Notification markAsRead(@NonNull UUID id) {
         Notification n = notificationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Notification not found with ID: " + id));
+        com.studyield.backend.security.ResourceAccess.requireOwner(n.getUser().getId());
         n.setIsRead(true);
         return Objects.requireNonNull(notificationRepository.save(n));
+    }
+
+    @Transactional
+    public void deleteNotification(UUID id) {
+        Notification notification = notificationRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Notification not found"));
+        com.studyield.backend.security.ResourceAccess.requireOwner(notification.getUser().getId());
+        notificationRepository.delete(notification);
+    }
+
+    @Transactional
+    public void deleteAll(UUID userId) {
+        notificationRepository.deleteAll(notificationRepository.findByUser_IdOrderByCreatedAtDesc(userId));
     }
 
     @Transactional

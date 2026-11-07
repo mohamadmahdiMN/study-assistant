@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.studyield.backend.dto.ProblemSolverDtos.SolveProblemRequest;
 import com.studyield.backend.entity.ProblemBookmark;
@@ -48,12 +50,15 @@ public class ProblemSolverService {
 
     @Transactional(readOnly = true)
     public ProblemSolvingSession getSession(@NonNull UUID id) {
-        return sessionRepository.findById(id)
+        ProblemSolvingSession resource = sessionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Problem solving session not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
     public void deleteSession(@NonNull UUID id) {
+        getSession(id);
         if (!sessionRepository.existsById(id)) {
             throw new IllegalArgumentException("Problem solving session not found with ID: " + id);
         }
@@ -94,7 +99,7 @@ public class ProblemSolverService {
         String json = openRouterAiService.chatJson(
                 "You are a patient expert tutor that solves problems step by step. " + STYLE_RULES,
                 "Solve this " + subject + " problem step by step:\n" + OpenRouterAiService.truncate(problem, 4000)
-                        + "\nRespond as JSON with: \"steps\" (array of {\"title\", \"explanation\"} objects, 3-6 steps), "
+                        + "\nRespond as JSON with: \"steps\" (array of objects like {\"title\":\"Step title\",\"explanation\":\"Step details\"}, 3-6 steps), "
                         + "\"finalAnswer\" (string with the final result).");
         JsonNode node = openRouterAiService.parseJson(json);
         if (node == null || !node.has("steps")) {

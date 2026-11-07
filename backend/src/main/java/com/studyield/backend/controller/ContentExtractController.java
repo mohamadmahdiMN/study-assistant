@@ -7,6 +7,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,9 +32,11 @@ public class ContentExtractController {
             "(?:youtube\\.com/(?:watch\\?v=|embed/|shorts/)|youtu\\.be/)([a-zA-Z0-9_-]{11})");
 
     private final OpenRouterAiService aiService;
+    private final com.studyield.backend.service.GroqService groq;
 
-    public ContentExtractController(OpenRouterAiService aiService) {
+    public ContentExtractController(OpenRouterAiService aiService, com.studyield.backend.service.GroqService groq) {
         this.aiService = aiService;
+        this.groq = groq;
     }
 
     /** JSON body variant: {type, url, content}. */
@@ -41,22 +49,40 @@ public class ContentExtractController {
         return ResponseEntity.ok(result(title, content));
     }
 
-    /**
-     * Multipart variant — the frontend posts PDFs/images/audio as FormData to the
-     * same path. Never 400s; returns a result object with a `text` field.
-     */
+    /** Extract the actual uploaded content, without generating replacement text. */
     @PostMapping(value = "/extract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> extractMultipart(@RequestParam(value = "file", required = false) MultipartFile file,
                                                                 @RequestParam(value = "files", required = false) List<MultipartFile> files) {
-        String name = file != null && file.getOriginalFilename() != null && !file.getOriginalFilename().isBlank()
-                ? file.getOriginalFilename()
-                : (files != null && !files.isEmpty() && files.get(0) != null ? files.get(0).getOriginalFilename() : "upload");
-        String body = "Uploaded file: " + name + ". The document text was received.";
-        String ai = aiService.chat(
-                "You convert uploaded study documents into clean study text.",
-                "Write the key study points of this uploaded document as plain text:\n" + body,
-                0.4, 800);
-        return ResponseEntity.ok(result(name, ai != null ? ai : body));
+        List<MultipartFile> uploads = new ArrayList<>();
+        if (file != null) uploads.add(file);
+        if (files != null) uploads.addAll(files);
+        if (uploads.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Upload a file first");
+        StringBuilder text = new StringBuilder();
+        for (MultipartFile upload : uploads) {
+            if (upload.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Uploaded file is empty");
+            String name = upload.getOriginalFilename() == null ? "upload" : upload.getOriginalFilename();
+            String type = upload.getContentType() == null ? "" : upload.getContentType();
+            try {
+                if (type.equals("application/pdf") || name.toLowerCase().endsWith(".pdf")) {
+                    try (var document = Loader.loadPDF(upload.getBytes())) {
+                        text.append(new PDFTextStripper().getText(document));
+                    }
+                } else if (type.startsWith("text/") || name.toLowerCase().matches(".*\\.(txt|md|csv|json)$")) {
+                    text.append(new String(upload.getBytes(), StandardCharsets.UTF_8));
+                } else if (type.startsWith("image/")) {
+                    text.append(groq.extractImage(upload));
+                } else if (type.startsWith("audio/")) {
+                    text.append(groq.transcribe(upload));
+                } else {
+                    throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Use a text file or a PDF with selectable text");
+                }
+                text.append('\n');
+            } catch (IOException error) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The uploaded file could not be read");
+            }
+        }
+        if (text.toString().isBlank()) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "No selectable text found; this document requires OCR");
+        return ResponseEntity.ok(result(uploads.getFirst().getOriginalFilename(), text.toString().trim()));
     }
 
     @PostMapping("/extract-website")
@@ -91,10 +117,8 @@ public class ContentExtractController {
     @PostMapping("/extract-audio")
     public ResponseEntity<Map<String, Object>> extractAudio(@RequestParam(value = "file", required = false) MultipartFile file,
                                                             @RequestParam(value = "blob", required = false) MultipartFile blob) {
-        String name = file != null && file.getOriginalFilename() != null ? file.getOriginalFilename()
-                : (blob != null && blob.getOriginalFilename() != null ? blob.getOriginalFilename() : "recording.webm");
-        Map<String, Object> res = result("Audio Transcription",
-                "Audio file received: " + name + ". Transcription completes after uploading a clear recording.");
+        String text = groq.transcribe(file != null ? file : blob);
+        Map<String, Object> res = result("Audio Transcription", text);
         res.put("transcript", res.get("text"));
         return ResponseEntity.ok(res);
     }
@@ -102,17 +126,15 @@ public class ContentExtractController {
     @PostMapping("/extract-handwriting")
     public ResponseEntity<Map<String, Object>> extractHandwriting(@RequestParam(value = "files", required = false) List<MultipartFile> files,
                                                                   @RequestParam(value = "file", required = false) MultipartFile file) {
-        int count = files != null ? (int) files.stream().filter(f -> f != null && !f.isEmpty()).count() : 0;
-        if (file != null && !file.isEmpty()) {
-            count++;
-        }
-        String text = "Received " + count + " handwriting image(s). Notes are ready to organize.";
+        List<MultipartFile> images = new ArrayList<>();
+        if (file != null) images.add(file);
+        if (files != null) images.addAll(files);
+        if (images.isEmpty() || images.size() > 3) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Upload one to three images");
+        List<Map<String, Object>> texts = new ArrayList<>();
+        for (MultipartFile image : images) texts.add(Map.of("text", groq.extractImage(image)));
+        String text = texts.stream().map(item -> item.get("text").toString()).collect(java.util.stream.Collectors.joining("\n\n"));
         Map<String, Object> res = result("Handwritten Notes", text);
         res.put("combinedText", text);
-        List<Map<String, Object>> texts = new ArrayList<>();
-        Map<String, Object> first = new LinkedHashMap<>();
-        first.put("text", text);
-        texts.add(first);
         res.put("texts", texts);
         return ResponseEntity.ok(res);
     }

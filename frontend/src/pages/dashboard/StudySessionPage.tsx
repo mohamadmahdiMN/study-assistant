@@ -54,7 +54,17 @@ function FlipCard({
   return (
     <div
       className="relative w-full max-w-xl mx-auto h-48 md:h-56 cursor-pointer perspective-1000"
+      role="button"
+      tabIndex={0}
+      aria-label={t('studySession.tapToFlip')}
+      aria-pressed={isFlipped}
       onClick={onFlip}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onFlip();
+        }
+      }}
     >
       <motion.div
         className="absolute inset-0 w-full h-full"
@@ -65,6 +75,7 @@ function FlipCard({
       >
         {/* Front */}
         <div
+          aria-hidden={isFlipped}
           className={cn(
             'absolute inset-0 w-full h-full rounded-2xl border-2 border-border bg-card p-6 flex flex-col items-center justify-center backface-hidden',
             !isFlipped && 'shadow-lg'
@@ -79,6 +90,7 @@ function FlipCard({
 
         {/* Back */}
         <div
+          aria-hidden={!isFlipped}
           className={cn(
             'absolute inset-0 w-full h-full rounded-2xl border-2 border-green-500/50 bg-card p-6 flex flex-col items-center justify-center backface-hidden',
             isFlipped && 'shadow-lg'

@@ -13,6 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.util.LinkedMultiValueMap;
+import java.io.IOException;
+import java.util.Base64;
 
 import java.util.List;
 import java.util.Map;
@@ -30,7 +34,7 @@ public class GroqService {
     public GroqService(
             ObjectMapper objectMapper,
             @Value("${groq.api-key:}") String apiKey,
-            @Value("${groq.model:openai/gpt-oss-20b}") String model) {
+            @Value("${groq.model:openai/gpt-oss-120b}") String model) {
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
         this.model = model;
@@ -80,7 +84,7 @@ public class GroqService {
             }
             if (exception.getStatusCode().value() == 404) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "The configured Groq model '" + model + "' is not available. Set GROQ_MODEL=openai/gpt-oss-20b and restart.");
+                        "The configured Groq model '" + model + "' is not available. Set GROQ_MODEL=openai/gpt-oss-120b and restart.");
             }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "The AI service could not complete this request. Please try again.");
@@ -89,6 +93,50 @@ public class GroqService {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "The AI service could not complete this request. Please try again.");
         }
+    }
+
+    public String extractImage(MultipartFile file) {
+        requireConfigured();
+        if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Upload an image first");
+        String type = file.getContentType();
+        if (!List.of("image/png", "image/jpeg", "image/webp").contains(type)) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Use a PNG, JPEG, or WebP image");
+        }
+        if (file.getSize() > 14 * 1024 * 1024) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Image must be smaller than 14 MB");
+        try {
+            String image = "data:" + type + ";base64," + Base64.getEncoder().encodeToString(file.getBytes());
+            Map<String, Object> payload = Map.of("model", "qwen/qwen3.8-27b", "max_tokens", 1500,
+                    "messages", List.of(Map.of("role", "user", "content", List.of(
+                            Map.of("type", "text", "text", "Transcribe all visible text exactly. Preserve equations and line breaks. Return only the transcription; do not invent unreadable text."),
+                            Map.of("type", "image_url", "image_url", Map.of("url", image))))));
+            Map<String, Object> response = restClient.post().uri("/chat/completions")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey).body(payload).retrieve()
+                    .body(new org.springframework.core.ParameterizedTypeReference<>() {});
+            return extractContent(response);
+        } catch (IOException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image could not be read");
+        }
+    }
+
+    public String transcribe(MultipartFile file) {
+        requireConfigured();
+        if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Upload audio first");
+        if (file.getSize() > 25 * 1024 * 1024) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Audio must be smaller than 25 MB");
+        var form = new LinkedMultiValueMap<String, Object>();
+        form.add("file", file.getResource());
+        form.add("model", "whisper-large-v3-turbo");
+        Map<String, Object> response = restClient.post().uri("/audio/transcriptions")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
+                .contentType(MediaType.MULTIPART_FORM_DATA).body(form).retrieve()
+                .body(new org.springframework.core.ParameterizedTypeReference<>() {});
+        if (response == null || !(response.get("text") instanceof String text) || text.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "No intelligible speech was found");
+        }
+        return text.trim();
+    }
+
+    private void requireConfigured() {
+        if (apiKey == null || apiKey.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Configure GROQ_API_KEY before importing images or audio");
     }
 
     public List<GeneratedFlashcard> generateFlashcards(String content, int count) {

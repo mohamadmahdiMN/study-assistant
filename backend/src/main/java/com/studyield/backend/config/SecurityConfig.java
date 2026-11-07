@@ -45,10 +45,16 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/auth/change-password").authenticated()
                 .requestMatchers("/auth/**", "/h2-console/**", "/blog/**", "/error", "/api/auth/**",
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/swagger-resources/**", "/webjars/**").permitAll()
-                .anyRequest().permitAll()
+                .anyRequest().authenticated()
             );
+        http.exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, error) -> {
+            response.setStatus(401);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"message\":\"Authentication required\"}");
+        }));
 
         http.headers(headers -> headers.frameOptions(frame -> frame.disable()));
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

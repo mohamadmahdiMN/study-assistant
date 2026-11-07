@@ -303,8 +303,8 @@ export function NotificationsPage() {
                   {filteredNotifications.map((rawNotification, index) => {
                     const notification = {
                       ...rawNotification,
-                      isRead: rawNotification.isRead ?? (rawNotification as any).is_read ?? false,
-                      createdAt: rawNotification.createdAt || (rawNotification as any).created_at || new Date().toISOString(),
+                      isRead: rawNotification.isRead ?? rawNotification.isRead ?? false,
+                      createdAt: rawNotification.createdAt || rawNotification.createdAt || new Date().toISOString(),
                     };
                     const config = typeConfig[notification.type] || typeConfig.info;
                     const Icon = config.icon;

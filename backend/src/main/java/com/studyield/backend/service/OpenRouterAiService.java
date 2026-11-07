@@ -49,14 +49,14 @@ public class OpenRouterAiService {
 
     public OpenRouterAiService(
             @Value("${groq.api-key:}") String groqApiKey,
-            @Value("${groq.model:openai/gpt-oss-20b}") String groqModel,
+            @Value("${groq.model:openai/gpt-oss-120b}") String groqModel,
             @Value("${openrouter.api.key:}") String openRouterApiKey,
-            @Value("${openrouter.api.model:openai/gpt-oss-20b}") String openRouterModel,
+            @Value("${openrouter.api.model:openrouter/free}") String openRouterModel,
             ObjectMapper objectMapper) {
         this.groqApiKey = groqApiKey == null ? "" : groqApiKey.trim();
-        this.groqModel = (groqModel == null || groqModel.isBlank()) ? "openai/gpt-oss-20b" : groqModel.trim();
+        this.groqModel = (groqModel == null || groqModel.isBlank()) ? "openai/gpt-oss-120b" : groqModel.trim();
         this.openRouterApiKey = openRouterApiKey == null ? "" : openRouterApiKey.trim();
-        this.openRouterModel = (openRouterModel == null || openRouterModel.isBlank()) ? "openai/gpt-oss-20b" : openRouterModel.trim();
+        this.openRouterModel = (openRouterModel == null || openRouterModel.isBlank()) ? "openrouter/free" : openRouterModel.trim();
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(15))
@@ -116,23 +116,34 @@ public class OpenRouterAiService {
     }
 
     private String generate(String systemPrompt, String userPrompt, double temperature, int maxTokens, boolean jsonMode) {
-        // Try Groq first (fast), then OpenRouter fallback.
+        org.springframework.web.server.ResponseStatusException failure = null;
         if (!groqApiKey.isEmpty()) {
-            String result = callProvider("groq", GROQ_URL, groqApiKey, groqModel,
-                    systemPrompt, userPrompt, temperature, maxTokens, jsonMode, false);
-            if (result != null) {
-                return result;
+            try {
+                String result = callProvider("groq", GROQ_URL, groqApiKey, groqModel,
+                        systemPrompt, userPrompt, temperature, maxTokens, jsonMode, false);
+                if (result != null) return result;
+            } catch (org.springframework.web.server.ResponseStatusException error) {
+                failure = error;
             }
-            log.warn("Groq call failed, trying OpenRouter fallback (if configured)");
         }
         if (!openRouterApiKey.isEmpty()) {
-            return callProvider("openrouter", OPENROUTER_URL, openRouterApiKey, openRouterModel,
-                    systemPrompt, userPrompt, temperature, maxTokens, jsonMode, true);
+            try {
+                String result = callProvider("openrouter", OPENROUTER_URL, openRouterApiKey, openRouterModel,
+                        systemPrompt, userPrompt, temperature, maxTokens, jsonMode, true);
+                if (result != null) return result;
+            } catch (org.springframework.web.server.ResponseStatusException error) {
+                failure = error;
+            }
+        }
+        if (isConfigured()) {
+            if (failure != null) throw failure;
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI provider is unavailable. Check its key and quota, then try again.");
         }
         return null;
     }
 
-    /** One provider call with a single retry on transient failures. Never throws. */
+    /** One provider call with a single retry on transient failures. */
     private String callProvider(String name, String url, String key, String model,
                                 String systemPrompt, String userPrompt,
                                 double temperature, int maxTokens, boolean jsonMode,
@@ -167,13 +178,22 @@ public class OpenRouterAiService {
 
                 HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200) {
-                    log.warn("{} API returned status {} (attempt {}/2): {}", name, response.statusCode(), attempt, truncate(response.body(), 300));
+                    log.warn("{} API returned status {} (attempt {}/2)", name, response.statusCode(), attempt);
+                    if (jsonMode && response.statusCode() == 400 && attempt == 1
+                            && response.body().contains("json_validate_failed")) {
+                        temperature = 0;
+                        continue;
+                    }
                     if ((response.statusCode() == 401 || response.statusCode() == 403) && !isFallback) {
                         return null;
                     }
                     if ((response.statusCode() >= 500 || response.statusCode() == 429) && attempt == 1) {
                         sleepQuietly(2000);
                         continue;
+                    }
+                    if (response.statusCode() == 429) {
+                        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
+                                "AI quota reached. Please try again after the provider limit resets.");
                     }
                     return null;
                 }
@@ -185,6 +205,8 @@ public class OpenRouterAiService {
                     return null;
                 }
                 return content.trim();
+            } catch (org.springframework.web.server.ResponseStatusException error) {
+                throw error;
             } catch (Exception ex) {
                 lastFailure = ex;
                 log.warn("{} API call failed (attempt {}/2): {}", name, attempt, ex.toString());

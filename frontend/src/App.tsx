@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Toaster } from 'sonner';
 import { GlobalErrorOverlay } from '@/components/ui/GlobalErrorOverlay';
 import { useAuth } from '@/contexts/AuthContext';
+import { isRtlLanguage } from '@/lib/i18n';
 import { FullPageSpinner } from '@/components/ui/spinner';
 // Route-level code splitting: public pages load eagerly, dashboard pages lazy.
 import {
@@ -81,6 +82,18 @@ const ChatHistoryPage = lazy(() => import('@/pages/dashboard/ChatHistoryPage'));
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
 import { Home } from 'lucide-react';
+
+// Sync <html> lang + dir with the active language (RTL for Persian).
+function DirectionSync() {
+  const { i18n } = useTranslation();
+  useEffect(() => {
+    const lang = (i18n.language || 'en').split('-')[0];
+    const rtl = isRtlLanguage(i18n.language || 'en');
+    document.documentElement.lang = lang;
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+  }, [i18n.language]);
+  return null;
+}
 
 // Scroll to top on route change
 function ScrollToTop() {
@@ -165,6 +178,7 @@ function App() {
   return (
     <>
       <Toaster richColors position="top-right" closeButton />
+      <DirectionSync />
       <GlobalErrorOverlay />
       <ScrollToTop />
       <Suspense fallback={<FullPageSpinner />}>

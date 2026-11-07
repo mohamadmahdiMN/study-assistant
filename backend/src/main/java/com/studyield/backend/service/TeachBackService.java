@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.studyield.backend.dto.TeachBackDtos.CreateTeachBackRequest;
 import com.studyield.backend.dto.TeachBackDtos.SubmitTeachBackRequest;
@@ -40,12 +42,15 @@ public class TeachBackService {
 
     @Transactional(readOnly = true)
     public TeachBackSession getSession(@NonNull UUID id) {
-        return teachBackSessionRepository.findById(id)
+        TeachBackSession resource = teachBackSessionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Teach-back session not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
     public void deleteSession(@NonNull UUID id) {
+        getSession(id);
         if (!teachBackSessionRepository.existsById(id)) {
             throw new IllegalArgumentException("Teach-back session not found with ID: " + id);
         }

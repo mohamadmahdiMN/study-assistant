@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.studyield.backend.dto.ExamDtos.CreateExamCloneRequest;
 import com.studyield.backend.dto.ExamDtos.SubmitExamAttemptRequest;
@@ -61,12 +63,15 @@ public class ExamCloneService {
 
     @Transactional(readOnly = true)
     public ExamClone getExam(@NonNull UUID id) {
-        return examCloneRepository.findById(id)
+        ExamClone resource = examCloneRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Exam not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional(readOnly = true)
     public List<ExamQuestion> getExamQuestions(@NonNull UUID examId) {
+        getExam(examId);
         return examQuestionRepository.findByExamClone_IdOrderByQuestionNumberAsc(examId);
     }
 
@@ -530,6 +535,7 @@ public class ExamCloneService {
 
     @Transactional
     public void deleteExam(@NonNull UUID id) {
+        getExam(id);
         ExamClone exam = getExam(id);
         examAttemptRepository.deleteAll(examAttemptRepository.findByExamClone_IdOrderByStartedAtDesc(id));
         examQuestionRepository.deleteAll(examQuestionRepository.findByExamClone_IdOrderByQuestionNumberAsc(id));
@@ -679,6 +685,7 @@ public class ExamCloneService {
     public String explainQuestion(@NonNull UUID questionId, String userAnswer) {
         ExamQuestion q = examQuestionRepository.findById(questionId)
                 .orElseThrow(() -> new IllegalArgumentException("Exam question not found with ID: " + questionId));
+        ResourceAccess.requireOwner(q.getExamClone().getUser().getId());
         String explanation = openRouterAiService.chat(
                 "You are a friendly, encouraging tutor. Explain exam answers in exactly 2 short sentences, "
                         + "plain text only (no markdown, no bold, no lists, no headings). "

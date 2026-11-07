@@ -277,12 +277,12 @@ public class ProblemSolverController {
 
             sendStage(writer, "verification", "start", null);
             String verification = finalAnswer.isBlank()
-                    ? "Solution steps are consistent with the problem statement."
-                    : "Verified final answer: " + finalAnswer;
+                    ? "Review the generated steps against the problem statement."
+                    : "Generated final answer (not independently verified): " + finalAnswer;
             sendStage(writer, "verification", "chunk", verification);
             Map<String, Object> verificationResult = new LinkedHashMap<>();
             verificationResult.put("finalAnswer", finalAnswer);
-            verificationResult.put("verified", true);
+            verificationResult.put("verified", false);
             sendStage(writer, "verification", "result", verificationResult);
 
             Map<String, Object> complete = new LinkedHashMap<>();

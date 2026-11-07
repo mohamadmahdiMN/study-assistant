@@ -22,3 +22,6 @@ frontend/*.local
 # Environment files
 .env
 .env.local
+
+# Local QA fixtures and execution logs
+work/

@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.studyield.backend.dto.QuizDtos.CreateQuizRequest;
 import com.studyield.backend.dto.QuizDtos.SubmitQuizAttemptRequest;
@@ -56,13 +58,53 @@ public class QuizService {
 
     @Transactional(readOnly = true)
     public Quiz getQuiz(@NonNull UUID id) {
-        return quizRepository.findById(id)
+        Quiz resource = quizRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Quiz not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional(readOnly = true)
     public List<QuizQuestion> getQuizQuestions(@NonNull UUID quizId) {
+        getQuiz(quizId);
         return quizQuestionRepository.findByQuiz_Id(quizId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Quiz> getStudySetQuizzes(UUID studySetId) {
+        StudySet set = studySetRepository.findById(studySetId).orElseThrow(() -> new IllegalArgumentException("Study set not found"));
+        ResourceAccess.requireOwner(set.getUser().getId());
+        return quizRepository.findByStudySet_Id(studySetId);
+    }
+
+    @Transactional(readOnly = true)
+    public QuizAttempt getAttempt(UUID id) {
+        QuizAttempt attempt = quizAttemptRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Quiz attempt not found"));
+        ResourceAccess.requireOwner(attempt.getUser().getId());
+        attempt.setTotalQuestions(quizQuestionRepository.findByQuiz_Id(attempt.getQuiz().getId()).size());
+        return attempt;
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizAttempt> getAttempts(UUID quizId) {
+        getQuiz(quizId);
+        int count = quizQuestionRepository.findByQuiz_Id(quizId).size();
+        List<QuizAttempt> attempts = quizAttemptRepository.findByQuiz_IdOrderByStartedAtDesc(quizId);
+        attempts.forEach(attempt -> attempt.setTotalQuestions(count));
+        return attempts;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getAttemptDetail(UUID id) {
+        QuizAttempt attempt = getAttempt(id);
+        JsonNode saved = openRouterAiService.parseJson(attempt.getUserAnswersJson());
+        List<Map<String, Object>> answers = new ArrayList<>();
+        for (QuizQuestion question : getQuizQuestions(attempt.getQuiz().getId())) {
+            String answer = saved == null ? "" : saved.path(question.getId().toString()).asText("");
+            answers.add(Map.of("id", question.getId(), "attemptId", id, "questionId", question.getId(),
+                    "userAnswer", answer, "isCorrect", isCorrectAnswer(question, answer), "timeSpent", 0));
+        }
+        return Map.of("attempt", attempt, "answers", answers);
     }
 
     @Transactional
@@ -72,7 +114,8 @@ public class QuizService {
 
         StudySet studySet = null;
         if (req.getStudySetId() != null) {
-            studySet = studySetRepository.findById(req.getStudySetId()).orElse(null);
+            studySet = studySetRepository.findById(req.getStudySetId()).orElseThrow(() -> new IllegalArgumentException("Study set not found"));
+            ResourceAccess.requireOwner(studySet.getUser().getId());
         }
 
         String title = (req.getTitle() != null && !req.getTitle().isBlank())
@@ -91,7 +134,13 @@ public class QuizService {
         Quiz savedQuiz = Objects.requireNonNull(quizRepository.save(quiz));
 
         int count = req.getQuestionCount() != null ? Math.min(Math.max(req.getQuestionCount(), 1), 20) : 5;
-        List<GeneratedQuizQuestion> generated = generateQuestionsWithAi(req.effectiveTopic(), req.getDifficulty(), count);
+        String context = req.effectiveTopic();
+        if (studySet != null) {
+            context = studySet.getTitle() + "\n" + Objects.toString(studySet.getDescription(), "") + "\n"
+                    + studySet.getFlashcards().stream().map(card -> card.getFront() + "\n" + card.getBack())
+                    .collect(java.util.stream.Collectors.joining("\n"));
+        }
+        List<GeneratedQuizQuestion> generated = generateQuestionsWithAi(OpenRouterAiService.truncate(context, 6000), req.getDifficulty(), count);
 
         for (GeneratedQuizQuestion g : generated) {
             createQuestion(savedQuiz, g.question, g.optionsJson, g.correctAnswerIndex, g.explanation);
@@ -246,9 +295,10 @@ public class QuizService {
                 .scorePercentage(score)
                 .startedAt(LocalDateTime.now().minusMinutes(5))
                 .completedAt(LocalDateTime.now())
-                .userAnswersJson(answers.toString())
+                .userAnswersJson(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(answers).toString())
                 .build();
         attempt.setTotalQuestions(questions.size());
+        attempt.setTimeSpent(req.getTimeSpent() != null ? req.getTimeSpent() : 0);
 
         return Objects.requireNonNull(quizAttemptRepository.save(attempt));
     }

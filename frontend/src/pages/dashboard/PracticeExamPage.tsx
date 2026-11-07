@@ -31,7 +31,7 @@ import {
   type NormalizedExamQuestion,
 } from '@/utils/examClone';
 
-interface ExamQuestion extends NormalizedExamQuestion {}
+type ExamQuestion = NormalizedExamQuestion;
 
 interface UserAnswer {
   questionId: string;

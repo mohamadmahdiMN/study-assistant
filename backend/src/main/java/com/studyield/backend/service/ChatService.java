@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.studyield.backend.entity.ChatConversation;
 import com.studyield.backend.entity.ChatMessage;
 import com.studyield.backend.entity.User;
@@ -41,8 +43,10 @@ public class ChatService {
 
     @Transactional(readOnly = true)
     public ChatConversation getConversation(@NonNull UUID id) {
-        return conversationRepository.findById(id)
+        ChatConversation resource = conversationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Conversation not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
@@ -68,6 +72,7 @@ public class ChatService {
 
     @Transactional
     public void deleteConversation(@NonNull UUID id) {
+        getConversation(id);
         if (!conversationRepository.existsById(id)) {
             throw new IllegalArgumentException("Conversation not found with ID: " + id);
         }

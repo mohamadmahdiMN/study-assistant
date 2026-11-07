@@ -1,5 +1,5 @@
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   // Generous ceiling: AI endpoints (flashcards, quizzes, summaries, slides,
   // exam generation, teach-back, learning paths, problem solver) routinely take
   // 30-90s. This is only an upper bound — fast responses return immediately.

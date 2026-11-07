@@ -21,10 +21,12 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final JwtTokenProvider tokenProvider;
+    private final com.studyield.backend.service.UserService userService;
 
-    public NotificationController(NotificationService notificationService, JwtTokenProvider tokenProvider) {
+    public NotificationController(NotificationService notificationService, JwtTokenProvider tokenProvider, com.studyield.backend.service.UserService userService) {
         this.notificationService = notificationService;
         this.tokenProvider = tokenProvider;
+        this.userService = userService;
     }
 
     @NonNull
@@ -67,31 +69,36 @@ public class NotificationController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteNotification(@PathVariable @NonNull UUID id) {
+        notificationService.deleteNotification(id);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping
     public ResponseEntity<Void> deleteAllNotifications(@RequestHeader("Authorization") @NonNull String token) {
+        notificationService.deleteAll(extractUserId(token));
         return ResponseEntity.ok().build();
     }
 
+    private Map<String, Boolean> preferences(UUID userId) {
+        Map<String, Boolean> prefs = new HashMap<>(Map.of("emailNotifications", true, "pushNotifications", true, "studyReminders", true, "streakAlerts", true));
+        Object stored = userService.getPreferences(userId).get("notifications");
+        if (stored instanceof Map<?, ?> values) values.forEach((key, value) -> {
+            if (key instanceof String name && value instanceof Boolean enabled) prefs.put(name, enabled);
+        });
+        return prefs;
+    }
+
     @GetMapping("/preferences")
-    public ResponseEntity<Map<String, Boolean>> getPreferences() {
-        Map<String, Boolean> prefs = new HashMap<>();
-        prefs.put("emailNotifications", true);
-        prefs.put("pushNotifications", true);
-        prefs.put("studyReminders", true);
-        prefs.put("streakAlerts", true);
+    public ResponseEntity<Map<String, Boolean>> getPreferences(@RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(preferences(extractUserId(token)));
+    }
+
+    @RequestMapping(value = "/preferences", method = {RequestMethod.POST, RequestMethod.PUT})
+    public ResponseEntity<Map<String, Boolean>> updatePreferences(@RequestHeader("Authorization") String token, @RequestBody Map<String, Boolean> body) {
+        UUID userId = extractUserId(token);
+        Map<String, Boolean> prefs = preferences(userId);
+        prefs.putAll(body);
+        userService.updatePreferences(userId, Map.of("notifications", prefs));
         return ResponseEntity.ok(prefs);
-    }
-
-    @PostMapping("/preferences")
-    public ResponseEntity<Map<String, Boolean>> updatePreferencesPost(@RequestBody @NonNull Map<String, Boolean> body) {
-        return ResponseEntity.ok(body);
-    }
-
-    @PutMapping("/preferences")
-    public ResponseEntity<Map<String, Boolean>> updatePreferencesPut(@RequestBody @NonNull Map<String, Boolean> body) {
-        return ResponseEntity.ok(body);
     }
 }

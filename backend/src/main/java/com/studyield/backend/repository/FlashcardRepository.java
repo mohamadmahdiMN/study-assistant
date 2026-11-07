@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface FlashcardRepository extends JpaRepository<Flashcard, UUID> {
     List<Flashcard> findByStudySet_Id(UUID studySetId);
+    List<Flashcard> findByStudySet_User_Id(UUID userId);
 }

@@ -22,6 +22,14 @@ public class Quiz {
     @JsonIgnore
     private StudySet studySet;
 
+    @OneToMany(mappedBy = "quiz", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private java.util.List<QuizQuestion> questions = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "quiz", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private java.util.List<QuizAttempt> attempts = new java.util.ArrayList<>();
+
     @Column(nullable = false)
     private String title;
 
@@ -73,7 +81,7 @@ public class Quiz {
     public String getStudySetId() { return studySet != null && studySet.getId() != null ? studySet.getId().toString() : null; }
     /** Set by QuizService after questions are generated so clients can show "10 questions". */
     @jakarta.persistence.Transient
-    public int getQuestionCount() { return questionCountOverride != null ? questionCountOverride : 0; }
+    public int getQuestionCount() { return questionCountOverride != null ? questionCountOverride : questions.size(); }
     @jakarta.persistence.Transient
     public void setQuestionCount(Integer questionCount) { this.questionCountOverride = questionCount; }
     private Integer questionCountOverride;

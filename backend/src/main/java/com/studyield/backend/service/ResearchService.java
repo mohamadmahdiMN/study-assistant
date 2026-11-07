@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -45,12 +47,15 @@ public class ResearchService {
 
     @Transactional(readOnly = true)
     public ResearchSession getSession(@NonNull UUID id) {
-        return researchSessionRepository.findById(id)
+        ResearchSession resource = researchSessionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Research session not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
     public void deleteSession(@NonNull UUID id) {
+        getSession(id);
         if (!researchSessionRepository.existsById(id)) {
             throw new IllegalArgumentException("Research session not found with ID: " + id);
         }

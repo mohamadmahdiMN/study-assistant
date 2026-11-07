@@ -29,6 +29,32 @@ public class UserService {
         return authService.mapToUserDto(user);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getPreferences(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        var preferences = new java.util.LinkedHashMap<String, Object>();
+        preferences.put("theme", "system");
+        preferences.put("language", "en");
+        if (user.getPreferencesJson() != null) {
+            try {
+                preferences.putAll(new com.fasterxml.jackson.databind.ObjectMapper().readValue(user.getPreferencesJson(), new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {}));
+            } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+                throw new IllegalStateException("Stored preferences could not be read", error);
+            }
+        }
+        return preferences;
+    }
+
+    @Transactional
+    public java.util.Map<String, Object> updatePreferences(UUID userId, java.util.Map<String, Object> patch) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        var preferences = getPreferences(userId);
+        preferences.putAll(patch);
+        user.setPreferencesJson(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(preferences).toString());
+        userRepository.save(user);
+        return preferences;
+    }
+
     @Transactional
     public UserDto updateProfile(@NonNull UUID userId, @NonNull UserDto updateDto) {
         User user = userRepository.findById(userId)

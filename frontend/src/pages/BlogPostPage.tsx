@@ -236,7 +236,7 @@ export function BlogPostPage() {
   const fetchComments = useCallback(async (postId: string, page: number) => {
     setCommentsLoading(true);
     try {
-      const res: any = await blogService.getComments(postId, page);
+      const res = await blogService.getComments(postId, page);
       const items = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
       if (page === 1) {
         setComments(items);

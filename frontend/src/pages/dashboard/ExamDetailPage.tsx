@@ -60,9 +60,9 @@ interface ExamStyle {
   languageStyle: string;
 }
 
-interface ExamClone extends NormalizedExam {}
+type ExamClone = NormalizedExam;
 
-interface ExamQuestion extends NormalizedExamQuestion {}
+type ExamQuestion = NormalizedExamQuestion;
 
 interface Analytics {
   totalAttempts: number;

@@ -313,6 +313,28 @@ CREATE DATABASE IF NOT EXISTS studyield;
 
 Open a terminal and navigate to the backend directory:
 
+AI features use Groq's `openai/gpt-oss-120b` by default. Create a key on the
+[Groq Free plan](https://console.groq.com/keys), copy `backend/.env.example` to
+`backend/.env`, and fill in `GROQ_API_KEY`. Start the backend from `backend/`;
+Spring Boot loads that directory's `.env` automatically. This file is Git-ignored.
+Use plain `KEY=value` lines without shell `export` or surrounding quotes. Deployment
+environment variables override the file. Never put provider keys in frontend code.
+
+Groq currently lists 30 requests/minute, 1,000 requests/day, 8,000 tokens/minute,
+and 200,000 tokens/day for this model on its Free plan; the first limit reached
+applies. Check your [account limits](https://console.groq.com/settings/limits).
+The optional OpenRouter fallback uses `openrouter/free` and remains disabled
+unless you add `OPENROUTER_API_KEY`; its free-model capacity is lower and model
+selection can vary. Explicit model overrides or a paid provider account can incur
+charges. With no configured key, some features retain the original demo-content
+fallbacks. A configured provider failure now returns an error rather than silently
+claiming that sample content came from the provider.
+
+For deployment, set `JWT_SECRET` to a private, random value of at least 64 characters.
+Local development generates a new signing secret on each backend restart, which
+invalidates old login tokens. The `h2` profile uses an in-memory database and loses
+its data when stopped; use it only for disposable local testing.
+
 ```bash
 cd backend
 
@@ -348,6 +370,40 @@ npm run dev
 ```
 
 > **Frontend Application URL**: `http://localhost:5189/`
+
+The development server proxies `/api` to `http://127.0.0.1:8080`. Production hosting
+must route `/api` to the backend, or supply `VITE_API_URL` when building the frontend.
+The bundled static Nginx configuration does not configure a backend reverse proxy.
+
+### Local regression checks
+
+Start the backend with disposable data, from `backend/`:
+
+```bash
+JAVA_HOME=/path/to/jdk-21 sh mvnw spring-boot:run -Dspring-boot.run.profiles=h2
+```
+
+From the repository root run `python3 scripts/e2e_api.py`. It creates synthetic
+accounts and data, exercises real AI calls, and consumes the configured provider's
+quota. Never run this script against a production database. It checks authentication,
+user isolation, study sets, reviews, notes, documents, preferences, chat and streaming,
+quiz grading/history, exams, problem solving, teach-back, research, learning paths,
+PDF/text imports, validation, and password changes. Image OCR and audio transcription
+were additionally checked with synthetic PNG/WAV files through the live Groq API.
+
+Run `sh mvnw test` in `backend/`, and `npm run build`, `npm run lint`, and `npm audit`
+in `frontend/` for unit, compiler, lint, and dependency checks.
+
+Passing these checks does not certify every advertised screen. Known incomplete
+areas include live Socket.IO quizzes/collaborative exams (no server implementation),
+subscription and knowledge-base routes, Google/Apple login, email recovery and
+verification, account deletion, website/YouTube extraction, blog interactions,
+analytics activity/retention tracking, quiz formats other than multiple choice,
+and several exam/batch-solver helpers. Some of those handlers still return placeholders;
+website/YouTube output must not be treated as an extracted source. Research currently
+generates an AI synthesis and suggested links, rather than performing verified web
+retrieval. MySQL persistence, production hosting, and multiple-device sessions need
+separate validation. Lint currently reports 13 warnings, with no errors.
 
 ---
 

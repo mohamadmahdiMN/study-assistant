@@ -121,30 +121,30 @@ export const tokenStorage = {
     try {
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       sessionStorage.setItem('accessToken', accessToken);
       sessionStorage.setItem('refreshToken', refreshToken);
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       setCookie('accessToken', accessToken);
       setCookie('refreshToken', refreshToken);
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   },
 
   getAccessToken(): string | null {
     try {
       const fromLocal = localStorage.getItem('accessToken');
       if (fromLocal) return fromLocal;
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       const fromSession = sessionStorage.getItem('accessToken');
       if (fromSession) return fromSession;
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       const fromCookie = getCookie('accessToken');
       if (fromCookie) return decodeURIComponent(fromCookie);
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     return null;
   },
 
@@ -152,15 +152,15 @@ export const tokenStorage = {
     try {
       const fromLocal = localStorage.getItem('refreshToken');
       if (fromLocal) return fromLocal;
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       const fromSession = sessionStorage.getItem('refreshToken');
       if (fromSession) return fromSession;
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       const fromCookie = getCookie('refreshToken');
       if (fromCookie) return decodeURIComponent(fromCookie);
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     return null;
   },
 
@@ -168,15 +168,15 @@ export const tokenStorage = {
     try {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       sessionStorage.removeItem('accessToken');
       sessionStorage.removeItem('refreshToken');
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     try {
       deleteCookie('accessToken');
       deleteCookie('refreshToken');
-    } catch {}
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   },
 
   hasTokens(): boolean {

@@ -48,7 +48,7 @@ function toText(value: unknown): string {
 }
 
 function collapseSpaces(s: string): string {
-  return s.replace(/[ \t\x0B\f\r]+/g, ' ').replace(/\s+([?.!,:;])/g, '$1').trim();
+  return s.replace(/[^\S\n]+/g, ' ').replace(/\s+([?.!,:;])/g, '$1').trim();
 }
 
 function stripSurroundingQuotes(s: string): string {
@@ -84,10 +84,10 @@ export function cleanAiText(
     .replace(/`(.+?)`/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     // Strip leading numbering / bullets / "Q1:" / "Question 3:" prefixes.
-    .replace(/^\s*(Q\d+\s*[:.\-]?\s*|Question\s*\d+\s*[:.\-]?\s*|\d+[.)\]\-:–—]\s*|[-*•]\s+)/gim, '');
+    .replace(/^\s*(Q\d+\s*[:.-]?\s*|Question\s*\d+\s*[:.-]?\s*|\d+[.)\]\-:–—]\s*|[-*•]\s+)/gim, '');
   // Strip "A) "/"A. " style option-letter prefixes.
   t = t.replace(/^\s*[A-Da-d][.)\]\-:–—]\s*/, '');
-  t = t.replace(/^\s*(Option\s*[A-Da-d1-4]\s*[:.\-]?\s*)/i, '');
+  t = t.replace(/^\s*(Option\s*[A-Da-d1-4]\s*[:.-]?\s*)/i, '');
   t = collapseSpaces(t);
   t = stripSurroundingQuotes(t);
   if (t.length > maxLength) {

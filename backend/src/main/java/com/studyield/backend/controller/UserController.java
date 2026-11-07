@@ -21,10 +21,14 @@ public class UserController {
 
     private final UserService userService;
     private final JwtTokenProvider tokenProvider;
+    private final com.studyield.backend.repository.FlashcardRepository flashcards;
+    private final com.studyield.backend.repository.QuizAttemptRepository attempts;
 
-    public UserController(UserService userService, JwtTokenProvider tokenProvider) {
+    public UserController(UserService userService, JwtTokenProvider tokenProvider, com.studyield.backend.repository.FlashcardRepository flashcards, com.studyield.backend.repository.QuizAttemptRepository attempts) {
         this.userService = userService;
         this.tokenProvider = tokenProvider;
+        this.flashcards = flashcards;
+        this.attempts = attempts;
     }
 
     @NonNull
@@ -58,9 +62,10 @@ public class UserController {
     }
 
     @PostMapping("/me/xp")
-    public ResponseEntity<UserDto> addXp(@RequestHeader("Authorization") @NonNull String token, @RequestBody @NonNull Map<String, Integer> body) {
+    public ResponseEntity<UserDto> addXp(@RequestHeader("Authorization") @NonNull String token, @RequestBody @NonNull Map<String, Object> body) {
         UUID userId = extractUserId(token);
-        int xp = body.getOrDefault("xp", 10);
+        int xp = body.get("xp") instanceof Number amount ? amount.intValue() : 10;
+        if (xp < 0 || xp > 1000) throw new IllegalArgumentException("XP must be between 0 and 1000");
         return ResponseEntity.ok(userService.addXp(userId, xp));
     }
 
@@ -72,8 +77,9 @@ public class UserController {
         stats.put("streakCount", user.getStreakCount());
         stats.put("xpPoints", user.getXpPoints());
         stats.put("level", user.getLevel());
-        stats.put("cardsStudied", 42);
-        stats.put("quizzesCompleted", 12);
+        stats.put("cardsStudied", flashcards.findByStudySet_User_Id(userId).stream().mapToInt(card -> card.getRepetitions()).sum());
+        stats.put("flashcardsCount", flashcards.findByStudySet_User_Id(userId).size());
+        stats.put("quizzesCompleted", attempts.findByUser_IdOrderByStartedAtDesc(userId).size());
         return ResponseEntity.ok(stats);
     }
 
@@ -85,25 +91,17 @@ public class UserController {
         gamification.put("xp", user.getXpPoints());
         gamification.put("level", user.getLevel());
         gamification.put("streak", user.getStreakCount());
-        gamification.put("badges", List.of("Master Scholar", "Speed Reader", "Quiz Whiz"));
+        gamification.put("badges", List.of());
         return ResponseEntity.ok(gamification);
     }
 
     @GetMapping("/preferences")
-    public ResponseEntity<Map<String, Object>> getPreferences() {
-        Map<String, Object> prefs = new HashMap<>();
-        prefs.put("theme", "system");
-        prefs.put("language", "en");
-        return ResponseEntity.ok(prefs);
+    public ResponseEntity<Map<String, Object>> getPreferences(@RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(userService.getPreferences(extractUserId(token)));
     }
 
-    @PostMapping("/preferences")
-    public ResponseEntity<Map<String, Object>> updatePreferencesPost(@RequestBody @NonNull Map<String, Object> body) {
-        return ResponseEntity.ok(body);
-    }
-
-    @PutMapping("/preferences")
-    public ResponseEntity<Map<String, Object>> updatePreferencesPut(@RequestBody @NonNull Map<String, Object> body) {
-        return ResponseEntity.ok(body);
+    @RequestMapping(value = "/preferences", method = {RequestMethod.POST, RequestMethod.PUT})
+    public ResponseEntity<Map<String, Object>> updatePreferences(@RequestHeader("Authorization") String token, @RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(userService.updatePreferences(extractUserId(token), body));
     }
 }

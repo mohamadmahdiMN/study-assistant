@@ -1,14 +1,16 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.studyield.backend.entity.DocumentEntity;
 import com.studyield.backend.entity.User;
 import com.studyield.backend.repository.DocumentRepository;
 import com.studyield.backend.repository.UserRepository;
+import com.studyield.backend.repository.StudySetRepository;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -19,10 +21,12 @@ public class DocumentService {
 
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
+    private final StudySetRepository studySetRepository;
 
-    public DocumentService(DocumentRepository documentRepository, UserRepository userRepository) {
+    public DocumentService(DocumentRepository documentRepository, UserRepository userRepository, StudySetRepository studySetRepository) {
         this.documentRepository = documentRepository;
         this.userRepository = userRepository;
+        this.studySetRepository = studySetRepository;
     }
 
     @Transactional(readOnly = true)
@@ -32,13 +36,17 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public List<DocumentEntity> getStudySetDocuments(UUID studySetId) {
-        return Collections.emptyList();
+        var set = studySetRepository.findById(studySetId).orElseThrow(() -> new IllegalArgumentException("Study set not found"));
+        ResourceAccess.requireOwner(set.getUser().getId());
+        return documentRepository.findByStudySet_Id(studySetId);
     }
 
     @Transactional(readOnly = true)
     public DocumentEntity getDocument(@NonNull UUID id) {
-        return documentRepository.findById(id)
+        DocumentEntity resource = documentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
@@ -57,11 +65,17 @@ public class DocumentService {
                 .extractedText(text)
                 .build();
 
+        if (studySetId != null) {
+            var set = studySetRepository.findById(studySetId).orElseThrow(() -> new IllegalArgumentException("Study set not found"));
+            ResourceAccess.requireOwner(set.getUser().getId());
+            doc.setStudySet(set);
+        }
         return Objects.requireNonNull(documentRepository.save(doc));
     }
 
     @Transactional
     public void deleteDocument(@NonNull UUID id) {
+        getDocument(id);
         documentRepository.deleteById(id);
     }
 }

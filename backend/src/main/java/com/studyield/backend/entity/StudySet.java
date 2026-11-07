@@ -17,6 +17,22 @@ public class StudySet {
     @JsonIgnore
     private User user;
 
+    @OneToMany(mappedBy = "studySet", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private java.util.List<Flashcard> flashcards = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "studySet", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private java.util.List<Note> notes = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "studySet", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private java.util.List<DocumentEntity> documents = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "studySet", cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private java.util.List<Quiz> quizzes = new java.util.ArrayList<>();
+
     @Column(nullable = false)
     private String title;
 
@@ -58,6 +74,8 @@ public class StudySet {
     public void setId(UUID id) { this.id = id; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+    @JsonIgnore
+    public java.util.List<Flashcard> getFlashcards() { return flashcards; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
@@ -88,9 +106,9 @@ public class StudySet {
         return java.util.List.of();
     }
     @jakarta.persistence.Transient
-    public int getFlashcardsCount() { return 0; }
+    public int getFlashcardsCount() { return flashcards.size(); }
     @jakarta.persistence.Transient
-    public int getDocumentsCount() { return 0; }
+    public int getDocumentsCount() { return documents.size(); }
     @jakarta.persistence.Transient
     public String getExamDate() { return null; }
     @jakarta.persistence.Transient

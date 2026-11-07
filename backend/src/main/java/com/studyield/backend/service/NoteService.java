@@ -1,5 +1,7 @@
 package com.studyield.backend.service;
 
+import com.studyield.backend.security.ResourceAccess;
+
 import com.studyield.backend.dto.ContentDtos.CreateNoteRequest;
 import com.studyield.backend.entity.Note;
 import com.studyield.backend.entity.StudySet;
@@ -40,23 +42,29 @@ public class NoteService {
         if (studySetId == null) {
             return Collections.emptyList();
         }
+        StudySet studySet = studySetRepository.findById(studySetId).orElseThrow(() -> new IllegalArgumentException("Study set not found"));
+        ResourceAccess.requireOwner(studySet.getUser().getId());
         return noteRepository.findByStudySet_IdOrderByCreatedAtDesc(studySetId);
     }
 
     @Transactional(readOnly = true)
     public Note getNote(@NonNull UUID id) {
-        return noteRepository.findById(id)
+        Note resource = noteRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Note not found with ID: " + id));
+        ResourceAccess.requireOwner(resource.getUser().getId());
+        return resource;
     }
 
     @Transactional
     public Note createNote(@NonNull UUID userId, @NonNull CreateNoteRequest req) {
+        if (req.getTitle() == null || req.getTitle().isBlank()) throw new IllegalArgumentException("Note title is required");
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
 
         StudySet studySet = null;
         if (req.getStudySetId() != null) {
-            studySet = studySetRepository.findById(req.getStudySetId()).orElse(null);
+            studySet = studySetRepository.findById(req.getStudySetId()).orElseThrow(() -> new IllegalArgumentException("Study set not found"));
+            ResourceAccess.requireOwner(studySet.getUser().getId());
         }
 
         Note note = Note.builder()
@@ -84,6 +92,7 @@ public class NoteService {
 
     @Transactional
     public void deleteNote(@NonNull UUID id) {
+        getNote(id);
         noteRepository.deleteById(id);
     }
 
