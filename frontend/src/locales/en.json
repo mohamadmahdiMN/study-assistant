@@ -388,6 +388,11 @@
     }
   },
   "dashboard": {
+    "navigation": "Main navigation",
+    "openNavigation": "Open navigation",
+    "skipToContent": "Skip to content",
+    "learner": "Learner",
+    "studySetsError": "Your study sets could not be loaded. Please try again.",
     "greeting": {
       "morning": "Good morning",
       "afternoon": "Good afternoon",
@@ -430,6 +435,7 @@
       "unlockDescription": "Unlock unlimited study sets and AI features"
     },
     "userMenu": {
+      "open": "Open account menu",
       "user": "User"
     }
   },
