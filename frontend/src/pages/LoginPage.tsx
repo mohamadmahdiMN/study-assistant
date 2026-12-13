@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { FaGoogle, FaApple } from 'react-icons/fa';
 import { Eye, EyeOff, AlertCircle, Loader2, CheckCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { isAxiosError } from 'axios';
+import { API_CONFIG } from '@/config/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,7 +42,9 @@ export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, googleLogin, appleLogin } = useAuth();
+  const { login, register, googleLogin, appleLogin } = useAuth();
+  const localPreview = import.meta.env.DEV && API_CONFIG.baseURL === '/api'
+    && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -162,13 +166,33 @@ export function LoginPage() {
     }
   };
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignIn = async (testAccount = false) => {
     setIsLoading(true);
     setError(null);
 
     try {
-      await login(email, password);
+      if (import.meta.env.DEV && localPreview && testAccount) {
+        const key = 'learnyx.localTestAccount';
+        const existing = localStorage.getItem(key);
+        const [address, secret] = existing
+          ? existing.split('|')
+          : [`demo-${crypto.randomUUID()}@example.test`, crypto.randomUUID()];
+        if (existing) {
+          try {
+            await login(address, secret);
+            navigate('/dashboard');
+            return;
+          } catch (err) {
+            // Restarting the in-memory backend removes the test account.
+            if (!isAxiosError(err) || err.response?.status !== 401) throw err;
+          }
+        }
+        await register('Demo Student', address, secret);
+        localStorage.setItem(key, [address, secret].join('|'));
+        await login(address, secret);
+      } else {
+        await login(email, password);
+      }
       navigate('/dashboard');
     } catch (err) {
       setError((err as Error).message || t('auth.login.signInFailed'));
@@ -255,7 +279,7 @@ export function LoginPage() {
             </div>
 
             {/* Email/Password Form */}
-            <form onSubmit={handleSignIn} className="space-y-5">
+            <form onSubmit={(event) => { event.preventDefault(); void handleSignIn(); }} className="space-y-5">
               <div className="space-y-3">
                 <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {t('auth.login.email')}
@@ -344,6 +368,17 @@ export function LoginPage() {
                   t('auth.login.signIn')
                 )}
               </Button>
+              {localPreview && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-11"
+                  disabled={isLoading || socialLoading !== ''}
+                  onClick={() => handleSignIn(true)}
+                >
+                  {t('auth.login.testAccount', 'Sign in with test account')}
+                </Button>
+              )}
             </form>
 
             <div className="text-center pt-4">

@@ -27,6 +27,22 @@ public class AuthController {
         this.tokenProvider = tokenProvider;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private com.studyield.backend.service.AccountLinks links;
+
+    @PostMapping("/forgot-password")
+    public void forgot(@RequestBody Map<String,String> body) { links.send(body.get("email"),true); }
+
+    @PostMapping("/reset-password")
+    public void reset(@RequestBody Map<String,String> body) { links.redeem(body.get("token"),true,body.get("password")); }
+
+    @PostMapping("/verify-email")
+    public void verify(@RequestBody Map<String,String> body) { links.redeem(body.get("token"),false,null); }
+
+    @PostMapping("/resend-verification")
+    public void resend(java.security.Principal principal) {
+        links.send(authService.email(UUID.fromString(principal.getName())),false);
+    }
+
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@jakarta.validation.Valid @RequestBody @NonNull RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));

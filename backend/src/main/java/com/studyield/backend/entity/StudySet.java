@@ -109,10 +109,8 @@ public class StudySet {
     public int getFlashcardsCount() { return flashcards.size(); }
     @jakarta.persistence.Transient
     public int getDocumentsCount() { return documents.size(); }
-    @jakarta.persistence.Transient
-    public String getExamDate() { return null; }
-    @jakarta.persistence.Transient
-    public String getExamSubject() { return null; }
+    public java.time.LocalDate examDate;
+    public String examSubject;
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

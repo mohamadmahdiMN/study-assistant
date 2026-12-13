@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffectEvent, useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -96,24 +96,13 @@ export default function PracticeExamPage() {
     }
   }, [examState, selectedQuestions.length]);
 
-  // Timer effect
+  const submitOnTimeout = useEffectEvent(() => handleSubmit());
   useEffect(() => {
-    if (examState === 'in-progress' && timeRemaining > 0) {
-      timerRef.current = setInterval(() => {
-        setTimeRemaining((prev) => {
-          if (prev <= 1) {
-            handleSubmit();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [examState, timeRemaining]);
+    if (examState !== 'in-progress') return;
+    if (timeRemaining <= 0) { void submitOnTimeout(); return; }
+    timerRef.current = setTimeout(() => setTimeRemaining(timeRemaining-1),1000);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [examState,timeRemaining]);
 
   const startExam = () => {
     // Select questions

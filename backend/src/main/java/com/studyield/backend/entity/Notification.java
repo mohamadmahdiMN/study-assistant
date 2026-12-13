@@ -48,6 +48,7 @@ public class Notification {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
     public String getTitle() { return title; }

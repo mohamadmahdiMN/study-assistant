@@ -99,6 +99,12 @@ public class ChatService {
         return saved;
     }
 
+    @Transactional
+    public ChatMessage send(@NonNull UUID conversationId, @NonNull String content) {
+        saveUserMessage(conversationId, content);
+        return generateReply(conversationId);
+    }
+
     /** Generates (and persists) the assistant reply for the latest user message. */
     @Transactional
     public ChatMessage generateReply(@NonNull UUID conversationId) {
@@ -123,8 +129,8 @@ public class ChatService {
                         + "\nRespond to the last student message above.",
                 0.7, 2000);
         if (reply == null) {
-            reply = "I'm having trouble reaching the AI right now. Please try again in a moment — "
-                    + "your message has been saved in this conversation.";
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "AI is unavailable");
         }
 
         ChatMessage assistant = ChatMessage.builder()

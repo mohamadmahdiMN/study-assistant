@@ -84,6 +84,6 @@ class UserServiceTest {
         UserDto updatedDto = userService.addXp(userId, 500);
 
         assertThat(updatedDto.getXpPoints()).isEqualTo(600);
-        assertThat(updatedDto.getLevel()).isEqualTo(2);
+        assertThat(updatedDto.getLevel()).isEqualTo(3);
     }
 }

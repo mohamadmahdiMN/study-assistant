@@ -258,7 +258,7 @@ export function EditStudySetPage() {
                       <input
                         type="datetime-local"
                         value={formData.examDate || ''}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, examDate: e.target.value || undefined }))}
+                        onChange={(e) => setFormData((prev) => ({ ...prev, examDate: e.target.value }))}
                         min={new Date().toISOString().slice(0, 16)}
                         className="w-full pl-9 pr-4 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
                       />

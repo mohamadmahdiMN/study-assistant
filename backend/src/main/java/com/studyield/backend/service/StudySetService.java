@@ -55,6 +55,7 @@ public class StudySetService {
                 .coverImageUrl(req.getCoverImageUrl())
                 .build();
 
+        applyExam(set,req);
         return Objects.requireNonNull(studySetRepository.save(set));
     }
 
@@ -67,7 +68,19 @@ public class StudySetService {
         if (req.getTagsJson() != null) set.setTagsJson(req.getTagsJson());
         if (req.getCoverImageUrl() != null) set.setCoverImageUrl(req.getCoverImageUrl());
 
+        applyExam(set,req);
         return Objects.requireNonNull(studySetRepository.save(set));
+    }
+
+    private void applyExam(StudySet set, CreateStudySetRequest req) {
+        if (req.getExamSubject() != null) set.examSubject = req.getExamSubject();
+        if (req.getExamDate() != null) {
+            try {
+                set.examDate = req.getExamDate().isBlank() ? null : java.time.LocalDate.parse(req.getExamDate());
+            } catch (java.time.format.DateTimeParseException invalid) {
+                throw new IllegalArgumentException("Invalid exam date");
+            }
+        }
     }
 
     @Transactional

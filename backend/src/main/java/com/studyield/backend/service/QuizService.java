@@ -38,6 +38,7 @@ public class QuizService {
     private final QuizRepository quizRepository;
     private final QuizQuestionRepository quizQuestionRepository;
     private final QuizAttemptRepository quizAttemptRepository;
+    @org.springframework.beans.factory.annotation.Autowired private NotificationService notifications;
     private final UserRepository userRepository;
     private final StudySetRepository studySetRepository;
     private final OpenRouterAiService openRouterAiService;
@@ -142,7 +143,23 @@ public class QuizService {
         }
         List<GeneratedQuizQuestion> generated = generateQuestionsWithAi(OpenRouterAiService.truncate(context, 6000), req.getDifficulty(), count);
 
+        List<String> types = req.getQuestionTypes();
+        int i = 0;
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         for (GeneratedQuizQuestion g : generated) {
+            String type = types == null || types.isEmpty() ? "multiple_choice" : types.get(i++ % types.size());
+            JsonNode choices = openRouterAiService.parseJson(g.optionsJson);
+            if ("true_false".equals(type)) {
+                int choice = java.util.concurrent.ThreadLocalRandom.current().nextBoolean()
+                        ? g.correctAnswerIndex : (g.correctAnswerIndex + 1) % choices.size();
+                g.question += "\nProposed answer: " + choices.get(choice).asText();
+                g.optionsJson = "[\"True\",\"False\"]";
+                g.correctAnswerIndex = choice == g.correctAnswerIndex ? 0 : 1;
+            } else if ("fill_blank".equals(type)) {
+                g.question += "\nAnswer: ____";
+                g.optionsJson = mapper.createArrayNode().add(choices.get(g.correctAnswerIndex)).toString();
+                g.correctAnswerIndex = 0;
+            }
             createQuestion(savedQuiz, g.question, g.optionsJson, g.correctAnswerIndex, g.explanation);
         }
         savedQuiz.setQuestionCount(generated.size());
@@ -169,11 +186,6 @@ public class QuizService {
     }
 
     private List<GeneratedQuizQuestion> generateQuestionsWithAi(String topic, String difficulty, int count) {
-        List<GeneratedQuizQuestion> fallback = sampleQuestions();
-        while (fallback.size() > count) {
-            fallback.remove(fallback.size() - 1);
-        }
-
         String json = openRouterAiService.chatJson(
                 "You are an expert teacher that writes multiple-choice quiz questions. "
                         + "Vary the position of the correct option randomly across questions — it must NOT always be the first option.",
@@ -184,10 +196,7 @@ public class QuizService {
                         + "\"correctAnswerIndex\" (0-3), \"explanation\" (1-2 sentences).");
         JsonNode node = openRouterAiService.asArray(openRouterAiService.parseJson(json));
         if (node == null || !node.isArray() || node.isEmpty()) {
-            if (openRouterAiService.isConfigured()) {
-                log.warn("OpenRouter quiz generation failed, using sample questions");
-            }
-            return fallback;
+            throw new IllegalStateException("Quiz generation unavailable. Try again shortly.");
         }
 
         List<GeneratedQuizQuestion> out = new ArrayList<>();
@@ -214,15 +223,9 @@ public class QuizService {
                 // Shuffle so the correct answer lands at a random position instead of
                 // inheriting the model's first-option bias (which made "A" always right).
                 Collections.shuffle(opts);
-                StringBuilder sb = new StringBuilder("[");
-                for (int i = 0; i < opts.size(); i++) {
-                    if (i > 0) sb.append(", ");
-                    sb.append("\"").append(opts.get(i).replace("\"", "'")).append("\"");
-                }
-                sb.append("]");
                 GeneratedQuizQuestion g = new GeneratedQuizQuestion();
                 g.question = item.path("question").asText("Untitled question");
-                g.optionsJson = sb.toString();
+                g.optionsJson = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(opts);
                 g.correctAnswerIndex = Math.max(0, opts.indexOf(correctOpt));
                 g.explanation = item.path("explanation").asText("");
                 out.add(g);
@@ -233,42 +236,8 @@ public class QuizService {
                 break;
             }
         }
-        return out.isEmpty() ? fallback : out;
-    }
-
-    private List<GeneratedQuizQuestion> sampleQuestions() {
-        List<GeneratedQuizQuestion> list = new ArrayList<>();
-        GeneratedQuizQuestion q1 = new GeneratedQuizQuestion();
-        q1.question = "What is the primary role of Spring Boot in a full-stack application?";
-        q1.optionsJson = "[\"Render Browser UI\", \"Store File Assets\", \"Serve REST APIs & Business Logic\", \"DNS Resolution\"]";
-        q1.correctAnswerIndex = 2;
-        q1.explanation = "Spring Boot runs backend business logic and REST controllers.";
-        list.add(q1);
-        GeneratedQuizQuestion q2 = new GeneratedQuizQuestion();
-        q2.question = "Which annotation marks a Java class as a REST Controller in Spring Boot?";
-        q2.optionsJson = "[\"@Service\", \"@Repository\", \"@Component\", \"@RestController\"]";
-        q2.correctAnswerIndex = 3;
-        q2.explanation = "@RestController handles incoming HTTP requests and returns JSON responses.";
-        list.add(q2);
-        GeneratedQuizQuestion q3 = new GeneratedQuizQuestion();
-        q3.question = "What does React use to update the UI efficiently?";
-        q3.optionsJson = "[\"Full page reloads\", \"Virtual DOM diffing\", \"Direct SQL queries\", \"Manual DOM polling\"]";
-        q3.correctAnswerIndex = 1;
-        q3.explanation = "React compares a Virtual DOM tree to minimize real DOM updates.";
-        list.add(q3);
-        GeneratedQuizQuestion q4 = new GeneratedQuizQuestion();
-        q4.question = "Which HTTP method is conventionally used to create a resource?";
-        q4.optionsJson = "[\"GET\", \"DELETE\", \"POST\", \"HEAD\"]";
-        q4.correctAnswerIndex = 2;
-        q4.explanation = "POST submits data to create a new resource on the server.";
-        list.add(q4);
-        GeneratedQuizQuestion q5 = new GeneratedQuizQuestion();
-        q5.question = "What does JWT stand for in authentication flows?";
-        q5.optionsJson = "[\"Java Web Tool\", \"JSON Web Token\", \"Joint Wire Transfer\", \"Just Write Tests\"]";
-        q5.correctAnswerIndex = 1;
-        q5.explanation = "A JSON Web Token carries signed claims used for stateless auth.";
-        list.add(q5);
-        return list;
+        if (out.isEmpty()) throw new IllegalStateException("No valid questions generated");
+        return out;
     }
 
     @Transactional
@@ -278,27 +247,37 @@ public class QuizService {
         Quiz quiz = getQuiz(quizId);
 
         List<QuizQuestion> questions = getQuizQuestions(quizId);
+        if (questions.isEmpty() || req.getAnswers()==null || (!req.getAnswers().isObject() && !req.getAnswers().isArray())) {
+            throw new IllegalArgumentException("Questions and answers are required");
+        }
         Map<String, String> answers = req.answersAsMap();
         int correct = 0;
         for (QuizQuestion q : questions) {
             String userAns = answers.get(q.getId().toString());
+            if (req.getAnswers().isObject() && req.getAnswers().path(q.getId().toString()).isIntegralNumber()) {
+                int index = req.getAnswers().path(q.getId().toString()).asInt();
+                userAns = index >= 0 && index < q.getOptions().size() ? q.getOptions().get(index) : "";
+                answers.put(q.getId().toString(), userAns);
+            }
             if (userAns != null && isCorrectAnswer(q, userAns)) {
                 correct++;
             }
         }
 
-        double score = questions.isEmpty() ? 100.0 : ((double) correct / questions.size()) * 100.0;
+        double score = ((double) correct / questions.size()) * 100.0;
 
+        notifications.result(user,"Quiz completed",score);
+        user.studied(score == 100 ? 100 : 50);
         QuizAttempt attempt = QuizAttempt.builder()
                 .quiz(quiz)
                 .user(user)
                 .scorePercentage(score)
-                .startedAt(LocalDateTime.now().minusMinutes(5))
+                .startedAt(LocalDateTime.now().minusSeconds(Math.clamp(Objects.requireNonNullElse(req.getTimeSpent(), 0), 0, 86400)))
                 .completedAt(LocalDateTime.now())
                 .userAnswersJson(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(answers).toString())
                 .build();
         attempt.setTotalQuestions(questions.size());
-        attempt.setTimeSpent(req.getTimeSpent() != null ? req.getTimeSpent() : 0);
+        attempt.setTimeSpent(Math.clamp(Objects.requireNonNullElse(req.getTimeSpent(), 0), 0, 86400));
 
         return Objects.requireNonNull(quizAttemptRepository.save(attempt));
     }
@@ -308,11 +287,6 @@ public class QuizService {
             return false;
         }
         String trimmed = userAns == null ? "" : userAns.trim();
-        try {
-            return Integer.parseInt(trimmed) == q.getCorrectAnswer();
-        } catch (NumberFormatException ignored) {
-            // Fall through to option-text comparison below.
-        }
         try {
             JsonNode options = openRouterAiService.parseJson(q.getOptionsJson());
             if (options != null && options.isArray()) {

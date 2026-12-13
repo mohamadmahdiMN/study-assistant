@@ -45,8 +45,9 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/change-password").authenticated()
-                .requestMatchers("/auth/**", "/h2-console/**", "/blog/**", "/error", "/api/auth/**",
+                .requestMatchers(org.springframework.http.HttpMethod.GET,"/blog/**").permitAll()
+                .requestMatchers("/auth/change-password","/auth/resend-verification").authenticated()
+                .requestMatchers("/auth/**", "/h2-console/**", "/error", "/api/auth/**",
                         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/swagger-resources/**", "/webjars/**").permitAll()
                 .anyRequest().authenticated()
             );

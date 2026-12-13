@@ -1,0 +1,40 @@
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: localserver
+      DATA_DIR: /data
+      APP_URL: https://${DOMAIN:?Set DOMAIN}
+      DB_PASSWORD: ${DB_PASSWORD:?Set a database password}
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT secret}
+      GROQ_API_KEY: ${GROQ_API_KEY:?Set your Groq key}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      MAIL_FROM: ${MAIL_FROM:?Set a verified sender}
+      SPRING_MAIL_HOST: ${SMTP_HOST:?Set the SMTP host}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:?Set SMTP username}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:?Set SMTP password}
+    volumes:
+      - study:/data
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      API_TARGET: http://api:8080
+    depends_on: [api]
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on: [web]
+volumes:
+  study:
+  certificates:

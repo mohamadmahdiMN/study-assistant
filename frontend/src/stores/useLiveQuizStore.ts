@@ -118,7 +118,7 @@ export const useLiveQuizStore = create<LiveQuizState>((set, get) => {
 
     connect: () => {
       const existing = get().socket;
-      if (existing?.connected) return;
+      if (existing?.active) return;
 
       const url = new URL(API_CONFIG.baseURL, window.location.origin);
       const wsUrl = url.origin + '/live-quiz';
@@ -152,7 +152,8 @@ export const useLiveQuizStore = create<LiveQuizState>((set, get) => {
 
       socket.on('disconnect', (reason) => {
         console.log('[LiveQuiz] Socket disconnected:', reason);
-        set({ error: reason === 'io server disconnect' ? 'Disconnected by server' : null });
+        get().reset();
+        set({ error: reason === 'io client disconnect' ? null : 'Connection lost. Join a new room.' });
       });
 
       // Room events
@@ -300,6 +301,7 @@ export const useLiveQuizStore = create<LiveQuizState>((set, get) => {
       const socket = get().socket;
       if (socket) {
         socket.disconnect();
+        get().reset();
         set({ socket: null });
       }
       roomHostId = null;

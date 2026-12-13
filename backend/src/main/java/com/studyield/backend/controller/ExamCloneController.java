@@ -7,6 +7,13 @@ import com.studyield.backend.entity.ExamClone;
 import com.studyield.backend.entity.ExamQuestion;
 import com.studyield.backend.security.JwtTokenProvider;
 import com.studyield.backend.service.ExamCloneService;
+import com.studyield.backend.repository.*;
+import com.studyield.backend.entity.ExamBookmark;
+import com.studyield.backend.security.ResourceAccess;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
+import java.security.Principal;
+import java.util.stream.Collectors;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
@@ -55,29 +62,98 @@ public class ExamCloneController {
         return ResponseEntity.ok(examCloneService.getReviewQueue(userId, 20));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private ExamBookmarkRepository bookmarks;
+    @org.springframework.beans.factory.annotation.Autowired private ExamAttemptRepository attempts;
+    @org.springframework.beans.factory.annotation.Autowired private ExamQuestionRepository questions;
+
+    private ExamQuestion owned(UUID id) {
+        var question = questions.findById(id).orElseThrow(IllegalArgumentException::new);
+        ResourceAccess.requireOwner(question.getExamClone().getUser().getId());
+        return question;
+    }
+
     @GetMapping("/bookmarks")
-    public ResponseEntity<List<Object>> getBookmarks() {
-        return ResponseEntity.ok(Collections.emptyList());
+    @Transactional(readOnly=true)
+    public List<Map<String,Object>> getBookmarks(Principal principal) {
+        return bookmarks.findByUser_IdOrderByCreatedAtDesc(UUID.fromString(principal.getName())).stream().map(b -> {
+            var q = b.getQuestion();
+            var exam = q.getExamClone();
+            Map<String,Object> row = new LinkedHashMap<>();
+            row.put("id", q.getId());
+            row.put("question",q.getQuestion());
+            row.put("options",q.getOptions());
+            row.put("correctAnswer",q.getCorrectAnswer());
+            row.put("difficulty",exam.getDifficultyLevel());
+            row.put("topic",exam.getTargetExam());
+            row.put("examCloneId",exam.getId());
+            row.put("examTitle",exam.getTitle());
+            row.put("bookmarkNote",b.getNotes());
+            row.put("bookmarkedAt",b.getCreatedAt());
+            return row;
+        }).toList();
     }
 
     @GetMapping("/badges")
-    public ResponseEntity<List<Object>> getBadges() {
-        return ResponseEntity.ok(Collections.emptyList());
+    public List<Map<String,String>> getBadges() {
+        return List.of(
+            Map.of("id","first","slug","first","name","First exam","description","Complete an exam","icon","Award","color","#2563eb","category","Exams"),
+            Map.of("id","perfect","slug","perfect","name","Perfect score","description","Score 100% on an exam","icon","Trophy","color","#ca8a04","category","Exams"),
+            Map.of("id","five","slug","five","name","Practice pays","description","Complete five attempts","icon","Star","color","#15803d","category","Exams"));
     }
 
     @GetMapping("/badges/user")
-    public ResponseEntity<List<Object>> getUserBadges() {
-        return ResponseEntity.ok(Collections.emptyList());
+    public List<Map<String,String>> getUserBadges(Principal principal) {
+        var history = attempts.findByUser_IdOrderByStartedAtDesc(UUID.fromString(principal.getName())).reversed();
+        List<Map<String,String>> earned = new java.util.ArrayList<>();
+        for (var badge : getBadges()) {
+            var match = history.stream().filter(a -> !badge.get("id").equals("perfect") || a.getScore() == 100)
+                    .skip(badge.get("id").equals("five") ? 4 : 0).findFirst();
+            match.ifPresent(a -> {
+                var row = new LinkedHashMap<>(badge);
+                row.put("earnedAt",a.getStartedAt().toString());
+                earned.add(row);
+            });
+        }
+        return earned;
     }
 
     @GetMapping("/leaderboard")
-    public ResponseEntity<List<Object>> getLeaderboard() {
-        return ResponseEntity.ok(Collections.emptyList());
+    @Transactional(readOnly=true)
+    public Map<String,Object> getLeaderboard(Principal principal, @RequestParam(defaultValue="weekly") String period) {
+        var start = LocalDateTime.now().minusDays("monthly".equals(period)?30:7);
+        var groups = attempts.findAll().stream().filter(a -> "all_time".equals(period) || a.getStartedAt().isAfter(start))
+                .collect(Collectors.groupingBy(ExamAttempt::getUserId));
+        List<Map<String,Object>> rows = new java.util.ArrayList<>();
+        groups.forEach((id,group) -> {
+            var summary = group.stream().mapToDouble(ExamAttempt::getScore).summaryStatistics();
+            Map<String,Object> row = new LinkedHashMap<>();
+            row.put("userId",id);
+            row.put("name",group.getFirst().getUser().getName());
+            row.put("totalExams",group.size());
+            row.put("totalCorrect",group.stream().mapToInt(ExamAttempt::getScoreObtained).sum());
+            row.put("avgScore",Math.round(summary.getAverage()));
+            row.put("bestScore",summary.getMax());
+            rows.add(row);
+        });
+        rows.sort(java.util.Comparator.<Map<String,Object>>comparingInt(row -> (int)row.get("totalCorrect")).reversed());
+        for (int i=0;i<rows.size();i++) rows.get(i).put("rank",i+1);
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("leaderboard",rows.stream().limit(20).toList());
+        result.put("userRank",rows.stream().filter(r->principal.getName().equals(r.get("userId"))).findFirst().orElse(null));
+        return result;
     }
 
     @GetMapping("/templates/list")
-    public ResponseEntity<List<Object>> getTemplates() {
-        return ResponseEntity.ok(Collections.emptyList());
+    public List<Map<String,Object>> getTemplates() {
+        return List.of(template("Science",List.of("Biology","Chemistry","Physics")),
+                template("Math",List.of("Algebra","Geometry","Calculus")),
+                template("Computing",List.of("Programming","Databases","Networks")));
+    }
+
+    private Map<String,Object> template(String name,List<String> subjects) {
+        return Map.of("id",name,"slug",name,"name",name,"category",name,"subjects",subjects,
+                "description",String.join(", ",subjects),"questionTypes",List.of("multiple_choice"),
+                "difficultyDistribution",Map.of("easy",0,"medium",100,"hard",0));
     }
 
     @GetMapping("/{id}")
@@ -174,13 +250,15 @@ public class ExamCloneController {
         return ResponseEntity.ok(res);
     }
 
+    @Transactional
     @PostMapping("/review/{questionId}")
     public ResponseEntity<Map<String, Object>> completeReview(@PathVariable @NonNull UUID questionId,
                                                               @RequestBody(required = false) Map<String, Object> body) {
-        Map<String, Object> res = new LinkedHashMap<>();
-        res.put("ok", true);
-        res.put("questionId", questionId.toString());
-        return ResponseEntity.ok(res);
+        var q = owned(questionId);
+        q.repetitions = body != null && Boolean.TRUE.equals(body.get("correct")) ? Objects.requireNonNullElse(q.repetitions,0)+1 : 0;
+        q.nextReviewAt = q.repetitions == 0 ? LocalDateTime.now().plusMinutes(10)
+                : LocalDateTime.now().plusDays(1L << Math.min(6,q.repetitions-1));
+        return ResponseEntity.ok(Map.of("ok",true,"nextReviewAt",q.nextReviewAt));
     }
 
     @GetMapping("/{id}/attempt")
@@ -189,16 +267,22 @@ public class ExamCloneController {
     }
 
     @PostMapping("/bookmarks/{questionId}")
-    public ResponseEntity<Map<String, Object>> addBookmark(@PathVariable @NonNull UUID questionId) {
-        Map<String, Object> res = new LinkedHashMap<>();
-        res.put("ok", true);
-        res.put("questionId", questionId.toString());
-        return ResponseEntity.ok(res);
+    @Transactional
+    public Map<String,Object> addBookmark(@PathVariable UUID questionId, @RequestBody(required=false) Map<String,String> body) {
+        var q = owned(questionId);
+        var user = q.getExamClone().getUser();
+        var bookmark = bookmarks.findByUser_IdAndQuestion_Id(user.getId(),questionId).orElseGet(ExamBookmark::new);
+        bookmark.setUser(user);
+        bookmark.setQuestion(q);
+        if (body != null) bookmark.setNotes(body.getOrDefault("note",body.get("notes")));
+        bookmarks.save(bookmark);
+        return Map.of("ok",true,"questionId",questionId);
     }
 
     @DeleteMapping("/bookmarks/{questionId}")
-    public ResponseEntity<Void> removeBookmark(@PathVariable @NonNull UUID questionId) {
-        return ResponseEntity.ok().build();
+    @Transactional
+    public void removeBookmark(@PathVariable UUID questionId, Principal principal) {
+        bookmarks.findByUser_IdAndQuestion_Id(UUID.fromString(principal.getName()),questionId).ifPresent(bookmarks::delete);
     }
 
     @DeleteMapping("/{id}")

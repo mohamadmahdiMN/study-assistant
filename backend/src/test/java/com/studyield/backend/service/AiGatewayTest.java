@@ -12,6 +12,14 @@ import static org.mockito.Mockito.*;
 import static org.assertj.core.api.Assertions.*;
 
 class AiGatewayTest {
+    @Test
+    void singleQuestionIsNotAnArrayOfChoices() throws Exception {
+        var service = gateway(200, "");
+        var question = service.parseJson("{\"question\":\"2+2?\",\"options\":[\"3\",\"4\"]}");
+        assertThat(service.asArray(question).size()).isEqualTo(1);
+        assertThat(service.asArray(question).get(0)).isEqualTo(question);
+    }
+
     @SuppressWarnings("unchecked")
     private OpenRouterAiService gateway(int status, String body) throws Exception {
         var service = new OpenRouterAiService("test-key", "openai/gpt-oss-120b", "", "openrouter/free", new ObjectMapper());

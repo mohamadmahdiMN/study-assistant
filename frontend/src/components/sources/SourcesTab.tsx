@@ -122,7 +122,7 @@ export function SourcesTab({ studySetId }: SourcesTabProps) {
       const response = await api.get<ContentSource[]>(
         ENDPOINTS.contentSources.byStudySet(studySetId)
       );
-      setSources(response.data);
+      setSources(response.data.filter(doc => doc.type));
     } catch (err) {
       console.error('Failed to fetch sources:', err);
     } finally {

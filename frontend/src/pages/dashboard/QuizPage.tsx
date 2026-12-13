@@ -794,7 +794,7 @@ export function QuizPage() {
         // Award XP
         const correctCount = updatedResults.filter((r) => r.isCorrect).length;
         const isPerfect = correctCount === updatedResults.length;
-        addXP(isPerfect ? 'perfect_quiz' : 'quiz_complete');
+
 
         if (quizId) {
           try {
@@ -806,13 +806,14 @@ export function QuizPage() {
               })),
               totalTimeSpent: elapsed,
             });
+            await addXP(isPerfect ? 'perfect_quiz' : 'quiz_complete');
           } catch (err) {
             console.error('Failed to save quiz progress:', err);
           }
         }
       }
     },
-    [currentIndex, questions, results, startTime, quizId]
+    [currentIndex, questions, results, startTime, quizId, addXP]
   );
 
   const handleRetry = () => {

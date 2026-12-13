@@ -141,10 +141,13 @@ export default function ExamClonePage() {
               {t('examClone.description')}
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => navigate('/dashboard/exam-clone/join')}>{t('collaborativeExam.joinSession')}</Button>
           <Button onClick={() => setShowUploadModal(true)} className="bg-purple-500 hover:bg-purple-600">
             <Plus className="w-4 h-4 mr-2" />
             {t('examClone.generate')}
           </Button>
+          </div>
         </div>
 
         {/* Quick Access Buttons */}
@@ -188,6 +191,10 @@ export default function ExamClonePage() {
               <p className="font-medium text-sm">{t('badges.title')}</p>
               <p className="text-xs text-muted-foreground">{t('examClone.achievements')}</p>
             </div>
+          </button>
+          <button onClick={() => navigate('/dashboard/exam-clone/leaderboard')}
+            className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-purple-500/50 text-sm font-medium">
+            <BarChart3 className="w-5 h-5 text-purple-500" />{t('leaderboardPage.title')}
           </button>
         </div>
 
@@ -336,7 +343,7 @@ export default function ExamClonePage() {
             <p className="text-muted-foreground max-w-md mx-auto mb-6">
               {t('examClone.emptyDesc')}
             </p>
-            <Button onClick={() => setShowUploadModal(true)} className="bg-purple-500 hover:bg-purple-600">
+          <Button onClick={() => setShowUploadModal(true)} className="bg-purple-500 hover:bg-purple-600">
               <Upload className="w-4 h-4 mr-2" />
               {t('examClone.uploadFirst')}
             </Button>

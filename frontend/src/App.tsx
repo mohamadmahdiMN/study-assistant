@@ -48,6 +48,7 @@ const ExamClonePage = lazy(() => import('@/pages/dashboard/ExamClonePage'));
 const ExamDetailPage = lazy(() => import('@/pages/dashboard/ExamDetailPage'));
 const PracticeExamPage = lazy(() => import('@/pages/dashboard/PracticeExamPage'));
 const ReviewQueuePage = lazy(() => import('@/pages/dashboard/ReviewQueuePage'));
+const LeaderboardPage = lazy(() => import('@/pages/dashboard/LeaderboardPage'));
 const CollaborativeExamPage = lazy(() => import('@/pages/dashboard/CollaborativeExamPage'));
 const BadgesPage = lazy(() => import('@/pages/dashboard/BadgesPage'));
 const BookmarksPage = lazy(() => import('@/pages/dashboard/BookmarksPage'));
@@ -227,13 +228,8 @@ function App() {
         }
       />
       <Route
-        path="/reset-password"
-        element={
-          <GuestRoute>
-            <ResetPasswordPage />
-          </GuestRoute>
-        }
-      />
+        path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verify-email" element={<ResetPasswordPage verify />} />
 
       {/* Onboarding */}
       <Route
@@ -424,6 +420,8 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="/dashboard/exam-clone/leaderboard" element={<ProtectedRoute><LeaderboardPage /></ProtectedRoute>} />
+      <Route path="/dashboard/exam-clone/join" element={<ProtectedRoute><CollaborativeExamPage /></ProtectedRoute>} />
       {/* Static routes BEFORE dynamic :id routes */}
       <Route
         path="/dashboard/exam-clone/review-queue"

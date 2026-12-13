@@ -14,6 +14,7 @@ import { getFlashcardStatus, isFlashcardDue } from '@/types';
 import type { Flashcard, Quiz, QuizAttempt, QuizQuestion, QuizAttemptAnswer } from '@/types';
 import { quizService } from '@/services/quiz';
 import { MindMapView } from '@/components/notes/MindMapView';
+import { DocumentsTab } from '@/components/documents/DocumentsTab';
 import { SourcesTab } from '@/components/sources/SourcesTab';
 import {
   PieChart,
@@ -1745,7 +1746,7 @@ export function StudySetDetailPage() {
           )}
 
           {activeTab === 'sources' && (
-            <SourcesTab studySetId={id!} />
+            <div className="space-y-6"><SourcesTab studySetId={id!} /><DocumentsTab studySetId={id!} /></div>
           )}
 
           {activeTab === 'analytics' && (

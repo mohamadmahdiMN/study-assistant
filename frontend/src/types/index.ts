@@ -144,6 +144,7 @@ export interface UpdateFlashcardRequest {
 }
 
 export interface ReviewFlashcardRequest {
+  seconds?: number;
   quality: 1 | 2 | 3 | 4 | 5;
 }
 

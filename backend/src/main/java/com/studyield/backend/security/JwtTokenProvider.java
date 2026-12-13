@@ -19,6 +19,14 @@ public class JwtTokenProvider {
     @Value("${jwt.expiration:86400000}")
     private long jwtExpirationInMs = 86400000L;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.studyield.backend.repository.UserRepository users;
+
+    private String version(UUID id) {
+        if (users == null) return "";
+        return java.util.Objects.toString(users.findById(id).orElseThrow(IllegalArgumentException::new).tokenVersion,"");
+    }
+
     private SecretKey getSigningKey() {
         if (jwtSecret == null || jwtSecret.isBlank()) throw new IllegalStateException("JWT signing secret must not be empty");
         byte[] keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
@@ -32,6 +40,7 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim("email", email)
+                .claim("version",version(userId))
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(getSigningKey())
@@ -60,8 +69,8 @@ public class JwtTokenProvider {
 
     public boolean validateToken(String authToken) {
         try {
-            Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(authToken);
-            return true;
+            var claims = Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(authToken).getPayload();
+            return version(UUID.fromString(claims.getSubject())).equals(claims.get("version",String.class));
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }

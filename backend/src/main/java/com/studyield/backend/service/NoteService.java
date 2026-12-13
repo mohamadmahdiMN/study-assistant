@@ -76,13 +76,22 @@ public class NoteService {
                 .tagsJson(req.getTagsJson())
                 .build();
 
+        applyMetadata(note,req);
         return Objects.requireNonNull(noteRepository.save(note));
+    }
+
+    private void applyMetadata(Note note, CreateNoteRequest req) {
+        if(req.getSourceType()!=null) note.sourceType = req.getSourceType();
+        if(req.getColor()!=null) note.color = req.getColor();
+        if(req.getSummary()!=null) note.summary = req.getSummary();
+        if(req.getSourceUrl()!=null) note.sourceUrl = req.getSourceUrl();
     }
 
     @Transactional
     public Note updateNote(@NonNull UUID id, @NonNull CreateNoteRequest req) {
         Note note = getNote(id);
         if (req.getTitle() != null) note.setTitle(req.getTitle());
+        applyMetadata(note,req);
         if (req.getContent() != null) note.setContent(req.getContent());
         if (req.getIsPinned() != null) note.setIsPinned(req.getIsPinned());
         if (req.getTagsJson() != null) note.setTagsJson(req.getTagsJson());

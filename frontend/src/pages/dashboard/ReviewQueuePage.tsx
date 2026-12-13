@@ -42,6 +42,7 @@ export default function ReviewQueuePage() {
   const [phase, setPhase] = useState<ReviewPhase>('loading');
   const [queue, setQueue] = useState<ReviewQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [written, setWritten] = useState('');
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const [stats, setStats] = useState({ correct: 0, incorrect: 0, total: 0 });
@@ -100,11 +101,11 @@ export default function ReviewQueuePage() {
 
     setShowAnswer(true);
 
-    let isCorrect = false;
+    let isCorrect = !!written.trim() && written.trim().toLowerCase() === currentQuestion.correctAnswer?.trim().toLowerCase();
     if (currentQuestion.options && currentQuestion.options.length > 0 && selectedAnswer !== null) {
       isCorrect = currentQuestion.options[selectedAnswer] === currentQuestion.correctAnswer;
     }
-    // For text-based questions, we'll mark as correct if they click check (simplified for now)
+
 
     setStats((prev) => ({
       ...prev,
@@ -118,7 +119,7 @@ export default function ReviewQueuePage() {
 
     setLoadingExplanation(true);
     try {
-      let userAnswer = '';
+      let userAnswer = written;
       if (currentQuestion.options && currentQuestion.options.length > 0 && selectedAnswer !== null) {
         userAnswer = currentQuestion.options[selectedAnswer];
       }
@@ -139,11 +140,11 @@ export default function ReviewQueuePage() {
 
     setIsSubmitting(true);
 
-    let isCorrect = false;
+    let isCorrect = !!written.trim() && written.trim().toLowerCase() === currentQuestion.correctAnswer?.trim().toLowerCase();
     if (currentQuestion.options && currentQuestion.options.length > 0 && selectedAnswer !== null) {
       isCorrect = currentQuestion.options[selectedAnswer] === currentQuestion.correctAnswer;
     }
-    // For questions without options, we use the stats that were set in handleCheckAnswer
+
 
     try {
       await api.post(ENDPOINTS.examClone.completeReview(currentQuestion.id), {
@@ -154,6 +155,7 @@ export default function ReviewQueuePage() {
     }
 
     setIsSubmitting(false);
+    setWritten('');
     setSelectedAnswer(null);
     setShowAnswer(false);
     setExplanation(null);
@@ -167,6 +169,7 @@ export default function ReviewQueuePage() {
 
   const handleRestart = () => {
     setCurrentIndex(0);
+    setWritten('');
     setSelectedAnswer(null);
     setShowAnswer(false);
     setExplanation(null);
@@ -374,9 +377,11 @@ export default function ReviewQueuePage() {
                             ? 'border-muted bg-muted/50'
                             : 'border-border focus:border-primary'
                         )}
+                        value={written}
+                        onChange={e=>setWritten(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && !showAnswer) {
-                            setSelectedAnswer(0); // Mark as answered
+                            if (written.trim()) void handleCheckAnswer();
                           }
                         }}
                       />
@@ -441,7 +446,7 @@ export default function ReviewQueuePage() {
                   <Button
                     className="w-full"
                     onClick={handleCheckAnswer}
-                    disabled={currentQuestion.options && currentQuestion.options.length > 0 ? selectedAnswer === null : false}
+                    disabled={currentQuestion.options && currentQuestion.options.length > 0 ? selectedAnswer === null : !written.trim()}
                   >
                     {t('reviewQueue.checkAnswer')}
                     <ChevronRight className="w-4 h-4 ml-2" />

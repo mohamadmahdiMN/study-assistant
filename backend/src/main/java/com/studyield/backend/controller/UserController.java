@@ -19,6 +19,13 @@ import java.util.UUID;
 @SuppressWarnings("null")
 public class UserController {
 
+    @org.springframework.beans.factory.annotation.Autowired private com.studyield.backend.service.AccountLinks links;
+
+    @DeleteMapping("/me")
+    public void delete(java.security.Principal principal) { links.delete(UUID.fromString(principal.getName())); }
+
+    @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
+    @org.springframework.beans.factory.annotation.Autowired private ExamCloneController examController;
     private final UserService userService;
     private final JwtTokenProvider tokenProvider;
     private final com.studyield.backend.repository.FlashcardRepository flashcards;
@@ -64,9 +71,8 @@ public class UserController {
     @PostMapping("/me/xp")
     public ResponseEntity<UserDto> addXp(@RequestHeader("Authorization") @NonNull String token, @RequestBody @NonNull Map<String, Object> body) {
         UUID userId = extractUserId(token);
-        int xp = body.get("xp") instanceof Number amount ? amount.intValue() : 10;
-        if (xp < 0 || xp > 1000) throw new IllegalArgumentException("XP must be between 0 and 1000");
-        return ResponseEntity.ok(userService.addXp(userId, xp));
+        if (!"match_complete".equals(body.get("type"))) return ResponseEntity.ok(userService.getCurrentUser(userId));
+        return ResponseEntity.ok(userService.addXp(userId,50));
     }
 
     @GetMapping("/me/stats")
@@ -77,7 +83,7 @@ public class UserController {
         stats.put("streakCount", user.getStreakCount());
         stats.put("xpPoints", user.getXpPoints());
         stats.put("level", user.getLevel());
-        stats.put("cardsStudied", flashcards.findByStudySet_User_Id(userId).stream().mapToInt(card -> card.getRepetitions()).sum());
+        stats.put("cardsStudied", em.createQuery("select count(r) from CardReview r where r.user.id=:id",Long.class).setParameter("id",userId).getSingleResult());
         stats.put("flashcardsCount", flashcards.findByStudySet_User_Id(userId).size());
         stats.put("quizzesCompleted", attempts.findByUser_IdOrderByStartedAtDesc(userId).size());
         return ResponseEntity.ok(stats);
@@ -91,7 +97,8 @@ public class UserController {
         gamification.put("xp", user.getXpPoints());
         gamification.put("level", user.getLevel());
         gamification.put("streak", user.getStreakCount());
-        gamification.put("badges", List.of());
+        gamification.put("dailyXp",em.find(com.studyield.backend.entity.User.class,userId).dailyXp());
+        gamification.put("badges",examController.getUserBadges(userId::toString));
         return ResponseEntity.ok(gamification);
     }
 

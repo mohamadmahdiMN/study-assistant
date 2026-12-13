@@ -16,6 +16,8 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { authService } from '@/services/auth';
 import api from '@/services/api';
 import { ENDPOINTS } from '@/config/api';
 
@@ -76,7 +78,7 @@ export function AccountSettingsPage() {
       await logout();
       navigate('/');
     } catch {
-      // Silently ignore delete errors
+      toast.error('Account deletion failed. Your account is still active.');
     }
     setDeleting(false);
   };
@@ -200,7 +202,11 @@ export function AccountSettingsPage() {
             </div>
             <div className="flex justify-between py-2 border-b border-border">
               <span className="text-muted-foreground">{t('accountSettingsPage.emailVerified')}</span>
-              <span>{user?.emailVerified ? t('accountSettingsPage.yes') : t('accountSettingsPage.no')}</span>
+              {user?.emailVerified ? <span>{t('accountSettingsPage.yes')}</span> :
+                <Button variant="outline" size="sm" onClick={async () => {
+                  try { await authService.resendVerification(); toast.success('Check your email for a verification link.'); }
+                  catch { toast.error('Email delivery is unavailable.'); }
+                }}>Send verification link</Button>}
             </div>
             <div className="flex justify-between py-2">
               <span className="text-muted-foreground">{t('accountSettingsPage.memberSince')}</span>

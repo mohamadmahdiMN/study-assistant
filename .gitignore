@@ -25,3 +25,9 @@ frontend/*.local
 
 # Local QA fixtures and execution logs
 work/
+
+backend/data/
+*.mv.db
+*.trace.db
+__pycache__/
+backups/

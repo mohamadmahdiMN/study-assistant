@@ -522,15 +522,15 @@ function JoinOrCreate() {
 
   useEffect(() => {
     if (!isLoading && user) connect();
-  }, [isLoading, user]);
+  }, [isLoading, user, connect]);
 
   useEffect(() => {
-    if (phase === 'lobby') {
+    if (phase === 'lobby' || error) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsCreating(false);
       setIsJoining(false);
     }
-  }, [phase]);
+  }, [phase, error]);
 
   useEffect(() => {
     if (urlCode && socket?.connected && user && !hasAttemptedAutoJoin.current && phase === 'idle') {
@@ -647,7 +647,7 @@ export function LiveQuizPage() {
 
   useEffect(() => {
     return () => disconnect();
-  }, []);
+  }, [disconnect]);
 
   return (
     <DashboardLayout>

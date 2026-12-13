@@ -10,6 +10,14 @@ public class DocumentEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+    @Lob @com.fasterxml.jackson.annotation.JsonIgnore
+    public byte[] original;
+    public String sourceKind;
+    public Integer flashcardsGenerated;
+    public String getType() { return sourceKind; }
+    public String getTitle() { return filename; }
+    public String getMimeType() { return fileType; }
+    public String getFileName() { return originalFilename; }
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

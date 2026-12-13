@@ -76,11 +76,7 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
         
-        int currentXp = user.getXpPoints() != null ? user.getXpPoints() : 0;
-        int newXp = currentXp + xp;
-        user.setXpPoints(newXp);
-        user.setLevel((newXp / 500) + 1);
-        
+        user.studied(xp);
         User savedUser = Objects.requireNonNull(userRepository.save(user));
         return authService.mapToUserDto(savedUser);
     }

@@ -136,6 +136,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = async (token: string, password: string) => {
     await authService.resetPassword(token, password);
+    tokenStorage.clearTokens();
+    setUser(null);
   };
 
   return (

@@ -20,6 +20,13 @@ public class NotificationService {
         this.notificationRepository = notificationRepository;
     }
 
+    @Transactional
+    public void result(com.studyield.backend.entity.User user, String title, double score) {
+        notificationRepository.save(Notification.builder().user(user).type("success")
+                .title(title).message("You scored "+Math.round(score)+"%. View your study progress.")
+                .link("/dashboard/analytics").build());
+    }
+
     @Transactional(readOnly = true)
     public List<Notification> getUserNotifications(@NonNull UUID userId) {
         return notificationRepository.findByUser_IdOrderByCreatedAtDesc(userId);

@@ -17,6 +17,8 @@ public class ExamQuestion {
     private ExamClone examClone;
 
     private Integer questionNumber = 1;
+    public java.time.LocalDateTime nextReviewAt;
+    public Integer repetitions;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String questionText;
@@ -82,7 +84,7 @@ public class ExamQuestion {
         return java.util.List.of();
     }
     @jakarta.persistence.Transient
-    public boolean getIsOriginal() { return true; }
+    public boolean getIsOriginal() { return false; }
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

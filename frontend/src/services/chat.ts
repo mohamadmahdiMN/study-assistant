@@ -89,6 +89,7 @@ export const chatService = {
     });
 
     if (!response.ok) {
+      if (response.status === 429) throw new Error('AI quota reached. Your draft is saved. Try again after the limit resets.');
       const errorData = await response.json().catch(() => null);
       throw new Error(errorData?.message || 'Failed to send message');
     }

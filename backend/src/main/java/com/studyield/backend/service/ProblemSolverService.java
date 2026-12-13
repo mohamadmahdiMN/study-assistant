@@ -116,7 +116,7 @@ public class ProblemSolverService {
         ProblemSolvingSession session = getSession(id);
         String hint = openRouterAiService.chat(
                 "You are a patient tutor. Give only a small hint, never the full solution.",
-                "Give one short hint for solving this " + session.getSubject() + " problem:\n"
+                "Give hint " + session.hintCount + " of 3 (1 concept, 2 setup, 3 next calculation) for this " + session.getSubject() + " problem:\n"
                         + OpenRouterAiService.truncate(session.getProblemInput(), 2000)
                         + "\nSolution so far:\n" + OpenRouterAiService.truncate(session.getSolutionOutputJson(), 2000));
         return hint != null ? hint : "Break the problem into smaller parts and solve each part one at a time.";
@@ -129,6 +129,7 @@ public class ProblemSolverService {
                 "You are a helpful tutor answering a follow-up question about a solved problem. " + STYLE_RULES,
                 "Original problem (" + session.getSubject() + "):\n" + OpenRouterAiService.truncate(session.getProblemInput(), 2000)
                         + "\nSolution:\n" + OpenRouterAiService.truncate(session.getSolutionOutputJson(), 3000)
+                        + "\nPrevious messages: " + OpenRouterAiService.truncate(Objects.toString(session.messagesJson,""), 2000)
                         + "\nStudent question: " + message);
         return reply != null ? reply : "Great question! Review each solution step above and let me know which part is unclear.";
     }
@@ -220,12 +221,35 @@ public class ProblemSolverService {
 
     // ─── Guided / enrichment features (all AI-backed) ───────────────────
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    public List<Map<String,Object>> saved(String json) {
+        if (json == null) return new ArrayList<>();
+        try { return JSON.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<>() {}); }
+        catch (java.io.IOException error) { throw new IllegalStateException(error); }
+    }
+
+    @Transactional
+    public Map<String,Object> grade(String questionId,String answer) {
+        var session = getSession(UUID.fromString(questionId.split(":")[0]));
+        var quiz = saved(session.practiceJson);
+        var q = quiz.stream().filter(item -> questionId.equals(item.get("id"))).findFirst().orElseThrow(IllegalArgumentException::new);
+        q.put("isCorrect",q.get("correctAnswer").equals(answer));
+        q.put("userAnswer",answer);
+        q.put("answeredAt",LocalDateTime.now().toString());
+        session.practiceJson = JSON.valueToTree(quiz).toString();
+        return q;
+    }
+
+    @Transactional
     public Map<String, Object> nextHint(@NonNull UUID id) {
         Map<String, Object> res = new LinkedHashMap<>();
+        var session = getSession(id);
+        session.hintCount = Math.min(3, Objects.requireNonNullElse(session.hintCount,0)+1);
         res.put("hint", hintForSession(id));
-        res.put("hintNumber", 1);
+        res.put("hintNumber", session.hintCount);
         res.put("totalHintsNeeded", 3);
-        res.put("isLastHint", false);
+        res.put("isLastHint", session.hintCount == 3);
         res.put("nextHintPreview", null);
         return res;
     }
@@ -312,6 +336,7 @@ public class ProblemSolverService {
         return out;
     }
 
+    @Transactional
     public List<Map<String, Object>> practiceQuiz(@NonNull UUID id, int count) {
         ProblemSolvingSession session = getSession(id);
         int n = Math.min(Math.max(count, 1), 10);
@@ -353,7 +378,7 @@ public class ProblemSolverService {
                 // Shuffle so the correct answer lands at a random position.
                 Collections.shuffle(opts);
                 Map<String, Object> m = new LinkedHashMap<>();
-                m.put("id", UUID.randomUUID().toString());
+                m.put("id", id + ":" + UUID.randomUUID());
                 m.put("question", item.path("question").asText("Untitled question"));
                 m.put("questionType", "mcq");
                 m.put("options", opts);
@@ -369,6 +394,8 @@ public class ProblemSolverService {
                 }
             }
         }
+        if (out.isEmpty()) throw new IllegalStateException("Could not generate practice questions");
+        session.practiceJson = JSON.valueToTree(out).toString();
         return out;
     }
 
@@ -448,7 +475,13 @@ public class ProblemSolverService {
     }
 
     public Map<String, Object> graphData(@NonNull UUID id) {
-        getSession(id);
+        var problem = getSession(id).getProblemInput();
+        var match = java.util.regex.Pattern.compile("(?i)(?:y|f\\(x\\))\\s*=\\s*([0-9x+*/^(). \\-]{1,120})(?:$|[?,;\\n])").matcher(problem);
+        if (match.find() && match.group(1).toLowerCase().contains("x")) {
+            String expression = match.group(1).trim().toLowerCase().replaceAll("(?<=[0-9])x","*x");
+            return Map.of("canPlot",true,"plotType","function","functions",List.of(Map.of("expression",expression,"label","y = "+expression)),
+                    "xRange",List.of(-10,10),"yRange",List.of(-10,10),"specialPoints",List.of(),"gridLines",true);
+        }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("canPlot", false);
         res.put("plotType", "none");

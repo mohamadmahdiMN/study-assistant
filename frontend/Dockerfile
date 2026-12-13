@@ -1,29 +1,15 @@
-FROM node:20-alpine AS builder
-
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-
-# Copy package files
 COPY package*.json ./
-
-# Install dependencies
 RUN npm ci
-
-# Copy source code
 COPY . .
+RUN npm run build && npm prune --omit=dev
 
-# Build the application
-RUN npm run build
-
-# Production stage
-FROM nginx:alpine
-
-# Copy built files
-COPY --from=builder /app/dist /usr/share/nginx/html
-
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Expose port
-EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY --from=build /app/dist dist
+COPY --from=build /app/node_modules node_modules
+COPY server.mjs .
+USER node
+ENV HOST=0.0.0.0 PORT=8090
+CMD ["node", "server.mjs"]

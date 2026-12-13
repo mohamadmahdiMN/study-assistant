@@ -63,8 +63,12 @@ public class ProblemSolverController {
     }
 
     @PostMapping("/batch/extract")
-    public ResponseEntity<List<Object>> batchExtract(@RequestBody Object body) {
-        return ResponseEntity.ok(Collections.emptyList());
+    public List<String> batchExtract(@RequestBody Map<String,String> body) {
+        String text = body.getOrDefault("text","").strip();
+        if (text.isEmpty() || text.length() > 100000) throw new IllegalArgumentException("Invalid problem list");
+        var parts = text.split("(?m)^\\h*(?:[Qq](?:uestion)?\\h*)?\\d+[.):]\\h+");
+        if (parts.length == 1) parts = text.split("\\R+|(?<=\\?)\\h+");
+        return java.util.Arrays.stream(parts).map(String::strip).filter(s->!s.isEmpty()).toList();
     }
 
     @GetMapping("/{id}")
@@ -94,28 +98,35 @@ public class ProblemSolverController {
         return ResponseEntity.ok(problemSolverService.nextHint(id));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/{id}/hint/reset")
     public ResponseEntity<java.util.Map<String, String>> resetHints(@PathVariable @NonNull UUID id) {
-        problemSolverService.getSession(id);
+        problemSolverService.getSession(id).hintCount = 0;
         return ResponseEntity.ok(java.util.Map.of("status", "reset"));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/{id}/chat")
     public ResponseEntity<java.util.Map<String, Object>> chat(@PathVariable @NonNull UUID id, @RequestBody java.util.Map<String, String> body) {
         String message = body != null ? body.getOrDefault("message", "") : "";
+        if (message.isBlank() || message.length()>4000) throw new IllegalArgumentException("Invalid message");
+        var session = problemSolverService.getSession(id);
+        var history = problemSolverService.saved(session.messagesJson);
+        history.add(Map.of("id",UUID.randomUUID().toString(),"role","student","message",message,"createdAt",java.time.LocalDateTime.now().toString()));
         String reply = problemSolverService.chatReply(id, message);
         java.util.Map<String, Object> res = new java.util.LinkedHashMap<>();
         res.put("id", UUID.randomUUID().toString());
         res.put("role", "tutor");
         res.put("message", reply);
         res.put("createdAt", java.time.LocalDateTime.now().toString());
+        history.add(res);
+        session.messagesJson = objectMapper.valueToTree(history).toString();
         return ResponseEntity.ok(res);
     }
 
     @GetMapping("/{id}/chat/messages")
-    public ResponseEntity<List<Object>> getChatMessages(@PathVariable @NonNull UUID id) {
-        problemSolverService.getSession(id);
-        return ResponseEntity.ok(Collections.emptyList());
+    public List<Map<String,Object>> getChatMessages(@PathVariable UUID id) {
+        return problemSolverService.saved(problemSolverService.getSession(id).messagesJson);
     }
 
     @GetMapping("/{id}/similar")
@@ -139,16 +150,13 @@ public class ProblemSolverController {
 
     @GetMapping("/{id}/practice-quiz")
     public ResponseEntity<List<java.util.Map<String, Object>>> getPracticeQuiz(@PathVariable @NonNull UUID id) {
-        return ResponseEntity.ok(problemSolverService.practiceQuiz(id, 5));
+        return ResponseEntity.ok(problemSolverService.saved(problemSolverService.getSession(id).practiceJson));
     }
 
     @PostMapping("/quiz/{questionId}/answer")
     public ResponseEntity<java.util.Map<String, Object>> submitQuizAnswer(@PathVariable @NonNull String questionId, @RequestBody(required = false) java.util.Map<String, String> body) {
         java.util.Map<String, Object> res = new java.util.LinkedHashMap<>();
-        res.put("questionId", questionId);
-        res.put("isCorrect", null);
-        res.put("explanation", "Practice questions are graded when attempted inside a study set quiz.");
-        return ResponseEntity.ok(res);
+        return ResponseEntity.ok(problemSolverService.grade(questionId,body == null ? "" : body.get("answer")));
     }
 
     @PostMapping("/{id}/explain")

@@ -44,7 +44,10 @@ public class ExamCloneService {
 
     private final ExamCloneRepository examCloneRepository;
     private final ExamQuestionRepository examQuestionRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.studyield.backend.repository.ExamBookmarkRepository bookmarks;
     private final ExamAttemptRepository examAttemptRepository;
+    @org.springframework.beans.factory.annotation.Autowired private NotificationService notifications;
     private final UserRepository userRepository;
     private final OpenRouterAiService openRouterAiService;
 
@@ -105,6 +108,7 @@ public class ExamCloneService {
         int count = Math.min(Math.max(exam.getTotalQuestions() != null ? exam.getTotalQuestions() : 5, 1), 20);
         List<GeneratedExamQuestion> generated = generateQuestionsWithAi(req.effectiveTopic(), req.effectiveSourceText(), req.getDifficulty(), count);
 
+        savedExam.setTotalQuestions(generated.size());
         int n = 1;
         for (GeneratedExamQuestion g : generated) {
             addExamQuestion(savedExam, n++, g.question, g.optionsJson, g.correctAnswer, g.explanation);
@@ -415,6 +419,10 @@ public class ExamCloneService {
 
         List<ExamQuestion> questions = getExamQuestions(examId);
         Map<String, String> answers = req.answersAsMap();
+        if (req.getAnswers()!=null && req.getAnswers().isArray()) {
+            questions = questions.stream().filter(q->answers.containsKey(q.getId().toString())).toList();
+        }
+        if (questions.isEmpty()) throw new IllegalArgumentException("Select at least one exam question");
         int correct = 0;
         for (ExamQuestion q : questions) {
             String userAns = answers.get(q.getId().toString());
@@ -424,7 +432,7 @@ public class ExamCloneService {
             }
         }
 
-        double percentage = questions.isEmpty() ? 100.0 : ((double) correct / questions.size()) * 100.0;
+        double percentage = ((double) correct / questions.size()) * 100.0;
 
         String answersJson = "{}";
         try {
@@ -433,13 +441,15 @@ public class ExamCloneService {
             log.warn("Could not serialize exam answers: {}", ex.toString());
         }
 
+        notifications.result(user,"Exam completed",percentage);
+        user.studied(percentage == 100 ? 100 : 50);
         ExamAttempt attempt = ExamAttempt.builder()
                 .examClone(exam)
                 .user(user)
                 .scoreObtained(correct)
                 .totalPossibleScore(questions.size())
                 .percentageScore(percentage)
-                .timeTakenSeconds(req.getTimeSpent() != null ? req.getTimeSpent() : 120)
+                .timeTakenSeconds(Math.clamp(Objects.requireNonNullElse(req.getTimeSpent(),0),0,86400))
                 .userAnswersJson(answersJson)
                 .completedAt(LocalDateTime.now())
                 .build();
@@ -449,6 +459,7 @@ public class ExamCloneService {
 
     @Transactional(readOnly = true)
     public List<ExamAttempt> getExamAttempts(@NonNull UUID examId) {
+        getExam(examId);
         return examAttemptRepository.findByExamClone_IdOrderByStartedAtDesc(examId);
     }
 
@@ -512,6 +523,7 @@ public class ExamCloneService {
         for (ExamClone exam : exams) {
             List<ExamQuestion> qs = examQuestionRepository.findByExamClone_IdOrderByQuestionNumberAsc(exam.getId());
             for (ExamQuestion q : qs) {
+                if (q.nextReviewAt != null && q.nextReviewAt.isAfter(LocalDateTime.now())) continue;
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("id", q.getId() != null ? q.getId().toString() : null);
                 row.put("question", q.getQuestionText());
@@ -522,7 +534,7 @@ public class ExamCloneService {
                 row.put("examCloneId", exam.getId() != null ? exam.getId().toString() : null);
                 row.put("examCloneName", exam.getTitle());
                 row.put("nextReviewAt", LocalDateTime.now().toString());
-                row.put("repetitions", 0);
+                row.put("repetitions", Objects.requireNonNullElse(q.repetitions,0));
                 row.put("easeFactor", 2.5);
                 out.add(row);
                 if (out.size() >= n) {
@@ -537,6 +549,7 @@ public class ExamCloneService {
     public void deleteExam(@NonNull UUID id) {
         getExam(id);
         ExamClone exam = getExam(id);
+        bookmarks.deleteByQuestion_ExamClone_Id(id);
         examAttemptRepository.deleteAll(examAttemptRepository.findByExamClone_IdOrderByStartedAtDesc(id));
         examQuestionRepository.deleteAll(examQuestionRepository.findByExamClone_IdOrderByQuestionNumberAsc(id));
         examCloneRepository.delete(exam);
@@ -677,6 +690,7 @@ public class ExamCloneService {
                     .build();
             out.add(Objects.requireNonNull(examQuestionRepository.save(q)));
         }
+        exam.setTotalQuestions(existing.size()+out.size());
         return out;
     }
 

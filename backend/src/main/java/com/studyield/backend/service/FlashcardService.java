@@ -20,6 +20,8 @@ import java.util.UUID;
 @SuppressWarnings("null")
 public class FlashcardService {
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
     private final FlashcardRepository flashcardRepository;
     private final StudySetRepository studySetRepository;
 
@@ -72,13 +74,15 @@ public class FlashcardService {
     }
 
     @Transactional
-    public Flashcard reviewFlashcard(@NonNull UUID id, Integer rating) {
+    public Flashcard reviewFlashcard(@NonNull UUID id, Integer rating, int seconds) {
         Flashcard card = flashcardRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Flashcard not found with ID: " + id));
 
         ResourceAccess.requireOwner(card.getStudySet().getUser().getId());
         int quality = rating != null ? rating : 3;
         if (quality < 0 || quality > 5) throw new IllegalArgumentException("Review quality must be between 0 and 5");
+        card.getStudySet().getUser().studied(10);
+        em.persist(new com.studyield.backend.entity.CardReview(card.getStudySet().getUser(), quality >= 3, seconds, card.getIntervalDays()));
         int reps = quality < 3 ? 0 : card.getRepetitions() + 1;
         int interval = quality < 3 || reps == 1 ? 1 : reps == 2 ? 6 : Math.max(1, (int) Math.round(card.getIntervalDays() * card.getEaseFactor()));
         card.setEaseFactor(Math.max(1.3, card.getEaseFactor() + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));

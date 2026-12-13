@@ -966,7 +966,7 @@ function GenerateQuestionsModal({
       if (mode === 'template' && selectedTemplate) {
         response = await api.post<ExamQuestion[]>(ENDPOINTS.examClone.generateFromTemplate(examId), {
           templateSlug: selectedTemplate,
-          subject: templateSubject || 'General',
+          subject: templateSubject || selectedTemplate,
           count,
         });
       } else {

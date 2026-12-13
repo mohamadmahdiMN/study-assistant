@@ -1,3 +1,5 @@
+import { ENDPOINTS } from '@/config/api';
+import api from '@/services/api';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -216,7 +218,7 @@ export function MatchGamePage() {
       if (newMatched.size === terms.length) {
         setIsComplete(true);
         if (timerRef.current) clearInterval(timerRef.current);
-        addXP('quiz_complete');
+        void api.post(ENDPOINTS.users.addXp, {type:'match_complete'}).then(() => addXP('quiz_complete')).catch(() => undefined);
       }
     } else {
       // Wrong

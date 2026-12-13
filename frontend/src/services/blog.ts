@@ -51,7 +51,13 @@ export const blogService = {
     search?: string;
   }): Promise<PaginatedResponse<BlogPost>> {
     const response = await api.get(ENDPOINTS.blog.list, { params });
-    return response.data;
+    if (!Array.isArray(response.data)) return response.data;
+    const page = params?.page || 1;
+    const limit = params?.limit || 10;
+    const posts = (response.data as BlogPost[]).filter(p =>
+      (!params?.category || p.category === params.category) &&
+      (!params?.search || (p.title+' '+p.excerpt).toLowerCase().includes(params.search.toLowerCase())));
+    return { data: posts.slice((page-1)*limit, page*limit), total: posts.length, page, limit, totalPages: Math.ceil(posts.length/limit) };
   },
 
   async getBySlug(slug: string): Promise<BlogPost> {

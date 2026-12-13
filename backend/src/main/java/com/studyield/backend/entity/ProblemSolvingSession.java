@@ -10,6 +10,11 @@ public class ProblemSolvingSession {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+    public Integer hintCount;
+    @com.fasterxml.jackson.annotation.JsonIgnore @Column(columnDefinition="LONGTEXT")
+    public String messagesJson;
+    @com.fasterxml.jackson.annotation.JsonIgnore @Column(columnDefinition="LONGTEXT")
+    public String practiceJson;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

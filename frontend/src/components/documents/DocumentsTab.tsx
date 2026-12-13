@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
 interface Document {
+  type?: string;
   id: string;
   title: string;
   fileName: string;
@@ -88,7 +89,7 @@ export function DocumentsTab({ studySetId }: DocumentsTabProps) {
       const response = await api.get<Document[]>(
         ENDPOINTS.documents.byStudySet(studySetId)
       );
-      setDocuments(response.data);
+      setDocuments(response.data.filter(doc => !doc.type));
     } catch (err) {
       console.error('Failed to fetch documents:', err);
       setError(t('documentsTab.failedLoad'));
@@ -204,19 +205,23 @@ export function DocumentsTab({ studySetId }: DocumentsTabProps) {
     }
   }, [t]);
 
-  const handleDownload = useCallback(async (doc: Document) => {
+  useEffect(() => () => {
+    if (previewDoc) URL.revokeObjectURL(previewDoc.fileUrl);
+  }, [previewDoc]);
+
+  const handleDownload = async (doc: Document, preview = false) => {
     try {
-      // Get signed download URL
-      const response = await api.get<{ url: string }>(
-        ENDPOINTS.documents.downloadUrl(doc.id)
-      );
-      window.open(response.data.url, '_blank');
-    } catch (err) {
-      console.error('Failed to get download URL:', err);
-      // Fallback to direct URL
-      window.open(doc.fileUrl, '_blank');
-    }
-  }, []);
+      const response = await api.get<Blob>(ENDPOINTS.documents.downloadUrl(doc.id), { responseType: 'blob' });
+      const type = ['image/png','image/jpeg','application/pdf'].includes(doc.mimeType) ? doc.mimeType : 'application/octet-stream';
+      const url = URL.createObjectURL(new Blob([response.data], {type}));
+      if (preview) { setPreviewDoc({...doc, fileUrl:url}); return; }
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = doc.title;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch { setError(t('documentsTab.failedLoad')); }
+  };
 
   if (isLoading) {
     return (
@@ -346,7 +351,7 @@ export function DocumentsTab({ studySetId }: DocumentsTabProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setPreviewDoc(doc)}
+                      onClick={() => handleDownload(doc,true)}
                       title="Preview"
                     >
                       <Eye className="w-4 h-4" />
@@ -445,7 +450,7 @@ export function DocumentsTab({ studySetId }: DocumentsTabProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => window.open(previewDoc.fileUrl, '_blank')}
+                    onClick={() => handleDownload(previewDoc)}
                   >
                     <ExternalLink className="w-4 h-4 mr-1" />
                     {t('documentsTab.open')}

@@ -237,6 +237,8 @@ export function StudySessionPage() {
   }, [flashcards, studyQueue.length, startStudySession]);
 
   const currentCard = studyQueue[currentStudyIndex];
+  const [shownAt, setShownAt] = useState(Date.now);
+  useEffect(() => { setShownAt(Date.now()); }, [currentCard?.id]);
   const isSessionComplete = currentStudyIndex >= studyQueue.length && studyQueue.length > 0;
   const progress = studyQueue.length > 0 ? ((currentStudyIndex) / studyQueue.length) * 100 : 0;
 
@@ -245,7 +247,7 @@ export function StudySessionPage() {
 
     setIsReviewing(true);
     try {
-      await reviewFlashcard(currentCard.id, { quality });
+      await reviewFlashcard(currentCard.id, { quality, seconds: Math.round((Date.now() - shownAt) / 1000) });
       const xp = await addXP('card_review');
       setSessionXp((prev) => prev + xp);
       setClozeRevealed(false);

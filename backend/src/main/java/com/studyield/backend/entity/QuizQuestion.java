@@ -77,6 +77,12 @@ public class QuizQuestion {
         return correctAnswer;
     }
 
+    public String getType() {
+        var options = getOptions();
+        if (options.size() == 1) return "fill_blank";
+        return options.equals(java.util.List.of("True", "False")) ? "true_false" : "multiple_choice";
+    }
+
     public static Builder builder() { return new Builder(); }
     public static class Builder {
         private UUID id;

@@ -107,8 +107,7 @@ public class ChatController {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Message content is required");
         }
-        chatService.saveUserMessage(conversationId, content);
-        return ResponseEntity.ok(chatService.generateReply(conversationId));
+        return ResponseEntity.ok(chatService.send(conversationId, content));
     }
 
     /**
@@ -124,6 +123,8 @@ public class ChatController {
             throw new IllegalArgumentException("Message content is required");
         }
 
+        // Commit the pair before sending headers so a quota failure can return HTTP 429.
+        ChatMessage reply = chatService.send(conversationId, content);
         response.setContentType(MediaType.TEXT_EVENT_STREAM_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.setHeader("Cache-Control", "no-cache");
@@ -131,32 +132,11 @@ public class ChatController {
         PrintWriter writer = response.getWriter();
 
         try {
-            // Heartbeat first so the client sees an open stream while AI generates.
-            writer.write(": connected\n\n");
-            writer.flush();
-
-            chatService.saveUserMessage(conversationId, content);
-            ChatMessage reply = chatService.generateReply(conversationId);
-
             streamTextInChunks(writer, reply.getContent());
-            sendEvent(writer, Map.of("type", "done", "data", "done"));
             writer.write("data: [DONE]\n\n");
             writer.flush();
         } catch (IOException ex) {
             log.debug("Chat SSE client disconnected: {}", ex.toString());
-        } catch (Exception ex) {
-            log.warn("Chat stream failed: {}", ex.toString());
-            try {
-                Map<String, Object> errorChunk = new LinkedHashMap<>();
-                errorChunk.put("type", "content");
-                errorChunk.put("data", "Sorry, the AI request failed. Please try again.");
-                sendEvent(writer, errorChunk);
-                sendEvent(writer, Map.of("type", "done", "data", "done"));
-                writer.write("data: [DONE]\n\n");
-                writer.flush();
-            } catch (IOException ignored) {
-                // client already gone
-            }
         }
     }
 

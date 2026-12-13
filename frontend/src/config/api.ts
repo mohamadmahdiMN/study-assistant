@@ -185,9 +185,9 @@ export const ENDPOINTS = {
   },
   // Content Sources
   contentSources: {
-    create: '/content-sources',
-    byStudySet: (studySetId: string) => `/content-sources/study-set/${studySetId}`,
-    delete: (id: string) => `/content-sources/${id}`,
+    create: '/documents/sources',
+    byStudySet: (studySetId: string) => `/documents/study-set/${studySetId}`,
+    delete: (id: string) => `/documents/${id}`,
   },
   // AI
   ai: {

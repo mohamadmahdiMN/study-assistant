@@ -73,29 +73,8 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
 
   addXP: async (type: XPEventType) => {
     const xp = XP_AMOUNTS[type];
-    try {
-      await api.post(ENDPOINTS.users.addXp, { type, xp });
-    } catch {
-      // Continue with optimistic update even if API fails
-    }
-
-    const currentStats = get().stats;
-    if (currentStats) {
-      const newTotalXp = currentStats.totalXp + xp;
-      const newDailyXp = currentStats.dailyXp + xp;
-      const { level, currentLevelXp, nextLevelXp } = getLevelFromXP(newTotalXp);
-      set({
-        stats: {
-          ...currentStats,
-          totalXp: newTotalXp,
-          dailyXp: newDailyXp,
-          level,
-          currentLevelXp,
-          nextLevelXp,
-        },
-        recentXpGain: xp,
-      });
-    }
+    await get().fetchGamification();
+    set({ recentXpGain: xp });
     return xp;
   },
 

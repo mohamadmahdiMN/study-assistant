@@ -94,12 +94,10 @@ public class Note {
         }
         return java.util.List.of();
     }
-    @jakarta.persistence.Transient
-    public String getSourceType() { return "manual"; }
-    @jakarta.persistence.Transient
-    public String getColor() { return null; }
-    @jakarta.persistence.Transient
-    public String getSummary() { return null; }
+    public String sourceType = "manual";
+    public String color;
+    @Column(columnDefinition="TEXT") public String summary;
+    @Column(columnDefinition="TEXT") public String sourceUrl;
 
     public static Builder builder() { return new Builder(); }
     public static class Builder {

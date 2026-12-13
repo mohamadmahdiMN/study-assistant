@@ -49,3 +49,9 @@ coverage
 .prettierrc
 # tsconfig.json - needed for build!
 # vite.config.ts - needed for build!
+
+.env*
+*.local
+.git
+dist
+node_modules

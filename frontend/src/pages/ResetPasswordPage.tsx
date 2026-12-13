@@ -9,7 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
-export function ResetPasswordPage() {
+import { authService } from '@/services/auth';
+
+export function ResetPasswordPage({verify = false}: {verify?: boolean}) {
   const { t } = useTranslation();
   const { resetPassword } = useAuth();
   const navigate = useNavigate();
@@ -23,6 +25,18 @@ export function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (verify) return <main className="mx-auto max-w-md py-24 px-6">
+    <h1 className="text-xl font-semibold mb-4">Verify your email</h1>
+    {error && <p role="alert">{error}</p>}
+    {isSuccess ? <Link to="/dashboard">Email verified. Continue to Study Assistant</Link> :
+      <Button disabled={!token || isLoading} onClick={async () => {
+        setIsLoading(true);
+        try { await authService.verifyEmail(token!); setIsSuccess(true); }
+        catch { setError('Invalid or expired link. Request a new one in account settings.'); }
+        finally { setIsLoading(false); }
+      }}>Confirm email</Button>}
+  </main>;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

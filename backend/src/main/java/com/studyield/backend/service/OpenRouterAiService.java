@@ -188,7 +188,12 @@ public class OpenRouterAiService {
                         return null;
                     }
                     if ((response.statusCode() >= 500 || response.statusCode() == 429) && attempt == 1) {
-                        sleepQuietly(2000);
+                        long delay = 2000;
+                        if (response.statusCode()==429 && response.headers()!=null) {
+                            String seconds = response.headers().firstValue("Retry-After").orElse("");
+                            if (seconds.matches("[0-9]{1,3}")) delay = Math.clamp(Long.parseLong(seconds),2L,30L)*1000;
+                        }
+                        sleepQuietly(delay);
                         continue;
                     }
                     if (response.statusCode() == 429) {
@@ -271,6 +276,9 @@ public class OpenRouterAiService {
             return node;
         }
         if (node.isObject()) {
+            if (node.path("question").isTextual() && node.path("options").isArray()) {
+                return objectMapper.createArrayNode().add(node);
+            }
             for (String key : new String[]{"questions", "question", "flashcards", "flashcard", "cards",
                     "quizzes", "quiz", "exam", "items", "data", "results",
                     "steps", "modules", "module", "milestones", "milestone", "methods", "method",

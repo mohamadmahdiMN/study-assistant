@@ -103,6 +103,7 @@ public class AuthDtos {
     }
 
     public static class UserDto {
+        public boolean emailVerified;
         private UUID id;
         private String email;
         private String name;

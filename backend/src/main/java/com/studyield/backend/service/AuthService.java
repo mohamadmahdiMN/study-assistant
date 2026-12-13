@@ -26,6 +26,8 @@ public class AuthService {
     private final JwtTokenProvider tokenProvider;
     private final AuthenticationManager authenticationManager;
 
+    public String email(java.util.UUID id) { return userRepository.findById(id).orElseThrow().getEmail(); }
+
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtTokenProvider tokenProvider, AuthenticationManager authenticationManager) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -44,9 +46,9 @@ public class AuthService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role("user")
-                .emailVerified(true)
+                .emailVerified(false)
                 .profileCompleted(true)
-                .streakCount(1)
+                .streakCount(0)
                 .xpPoints(100)
                 .level(1)
                 .build();
@@ -87,13 +89,14 @@ public class AuthService {
             throw new org.springframework.security.authentication.BadCredentialsException("Current password is incorrect");
         }
         if (newPassword == null || newPassword.length() < 8) throw new IllegalArgumentException("New password must have at least 8 characters");
+        user.resetHash = null;
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
 
     @Transactional(readOnly = true)
     public UserDto mapToUserDto(@NonNull User user) {
-        return UserDto.builder()
+        UserDto dto = UserDto.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .name(user.getName())
@@ -103,10 +106,12 @@ public class AuthService {
                 .institution(user.getInstitution())
                 .targetExam(user.getTargetExam())
                 .examDate(user.getExamDate())
-                .streakCount(user.getStreakCount())
+                .streakCount(user.lastStudied != null && user.lastStudied.isBefore(java.time.LocalDate.now().minusDays(1)) ? 0 : user.getStreakCount())
                 .xpPoints(user.getXpPoints())
                 .level(user.getLevel())
                 .profileCompleted(user.getProfileCompleted())
                 .build();
+        dto.emailVerified = user.isEmailVerified();
+        return dto;
     }
 }

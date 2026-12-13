@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { AiMarkdown } from '@/components/AiMarkdown';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -329,6 +330,7 @@ export function ChatPage() {
         convId = newConv.id;
         navigate(`/dashboard/chat?id=${newConv.id}`, { replace: true });
       } catch {
+        setInput(text);
         setIsSending(false);
         return;
       }
@@ -377,11 +379,16 @@ export function ChatPage() {
         controller.signal
       );
     } catch (err: unknown) {
-      if ((err as Error).name === 'AbortError') {
-        // cancelled
-      } else {
-        fullContent = fullContent || t('chat.errorFallback');
+      if ((err as Error).name !== 'AbortError') {
+        toast.error((err as Error).message || t('chat.errorFallback'));
+        setMessages(prev => prev.filter(m => m.id !== userMsg.id));
+        setInput(current => current || text);
       }
+      setStreamingContent('');
+      setStreamingCitations([]);
+      setIsSending(false);
+      abortRef.current = null;
+      return;
     }
 
     // Finalize: add assistant message

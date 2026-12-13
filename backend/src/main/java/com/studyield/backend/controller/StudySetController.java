@@ -68,18 +68,20 @@ public class StudySetController {
     /** Spaced-repetition schedule summary consumed by the study-set detail page. */
     @GetMapping("/{id}/study-schedule")
     public ResponseEntity<Map<String, Object>> studySchedule(@PathVariable @NonNull UUID id) {
-        studySetService.getStudySet(id);
-        Map<String, Object> res = new LinkedHashMap<>();
-        res.put("daysUntilExam", 30);
-        res.put("dailyCardTarget", 10);
-        res.put("recommendedMinutes", 20);
-        res.put("priority", "medium");
-        Map<String, Object> todayPlan = new LinkedHashMap<>();
-        todayPlan.put("newCards", 5);
-        todayPlan.put("reviewCards", 5);
-        todayPlan.put("estimatedMinutes", 20);
-        res.put("todayPlan", todayPlan);
-        res.put("examDate", LocalDate.now().plusDays(30).toString());
+        var set = studySetService.getStudySet(id);
+        var now = java.time.LocalDateTime.now();
+        long days = set.examDate == null ? 0 : java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(),set.examDate);
+        long unseen = set.getFlashcards().stream().filter(c->c.getLastReviewedAt()==null).count();
+        long due = set.getFlashcards().stream().filter(c->c.getNextReviewAt()!=null && !c.getNextReviewAt().isAfter(now)).count();
+        long fresh = set.examDate == null ? Math.min(unseen,10) : Math.ceilDiv(unseen,Math.max(1L,days));
+        long minutes = fresh*2 + due;
+        Map<String,Object> res = new LinkedHashMap<>();
+        res.put("daysUntilExam",set.examDate == null ? null : days);
+        res.put("dailyCardTarget",fresh+due);
+        res.put("recommendedMinutes",minutes);
+        res.put("priority",set.examDate != null && days<=3 ? "high" : due>0 ? "medium" : "low");
+        res.put("todayPlan",Map.of("newCards",fresh,"reviewCards",due,"estimatedMinutes",minutes));
+        res.put("examDate",set.examDate);
         return ResponseEntity.ok(res);
     }
 }

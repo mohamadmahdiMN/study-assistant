@@ -371,9 +371,12 @@ npm run dev
 
 > **Frontend Application URL**: `http://localhost:5189/`
 
-The development server proxies `/api` to `http://127.0.0.1:8080`. Production hosting
-must route `/api` to the backend, or supply `VITE_API_URL` when building the frontend.
-The bundled static Nginx configuration does not configure a backend reverse proxy.
+Run `node server.mjs` in a second frontend terminal for live sessions. Vite proxies
+`/api` to port 8080 and `/socket.io` to port 8090. After `npm run build`, the Node
+server also serves the whole application on http://127.0.0.1:8090.
+
+For a single VM with persistent storage, HTTPS and email, follow the
+[deployment guide](DEPLOY.md). Only use the in-memory H2 profile for disposable data.
 
 ### Local regression checks
 
@@ -394,16 +397,14 @@ were additionally checked with synthetic PNG/WAV files through the live Groq API
 Run `sh mvnw test` in `backend/`, and `npm run build`, `npm run lint`, and `npm audit`
 in `frontend/` for unit, compiler, lint, and dependency checks.
 
-Passing these checks does not certify every advertised screen. Known incomplete
-areas include live Socket.IO quizzes/collaborative exams (no server implementation),
-subscription and knowledge-base routes, Google/Apple login, email recovery and
-verification, account deletion, website/YouTube extraction, blog interactions,
-analytics activity/retention tracking, quiz formats other than multiple choice,
-and several exam/batch-solver helpers. Some of those handlers still return placeholders;
-website/YouTube output must not be treated as an extracted source. Research currently
-generates an AI synthesis and suggested links, rather than performing verified web
-retrieval. MySQL persistence, production hosting, and multiple-device sessions need
-separate validation. Lint currently reports 13 warnings, with no errors.
+Run `node frontend/live-test.mjs` with the Node server running to check both
+multiplayer modes using two synthetic accounts. Run `python3 scripts/e2e_mail.py`
+only with the backend configured for a local SMTP test sink on port 10255,
+authentication and STARTTLS disabled, and a synthetic sender. The script starts
+its own sink. No external recipient is needed.
+
+See [deployment boundaries](DEPLOY.md#operations-and-boundaries) for feature
+scope, provider requirements and operational limits.
 
 ---
 

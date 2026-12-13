@@ -11,6 +11,30 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+    @JsonIgnore public String tokenVersion;
+    @JsonIgnore public java.time.LocalDate lastStudied;
+    @JsonIgnore public Integer todayXp;
+
+    public void studied(int points) {
+        var today = java.time.LocalDate.now();
+        if (!today.equals(lastStudied)) {
+            streakCount = today.minusDays(1).equals(lastStudied) ? streakCount+1 : 1;
+            todayXp = 0;
+            lastStudied = today;
+        }
+        todayXp = java.util.Objects.requireNonNullElse(todayXp,0)+points;
+        xpPoints = java.util.Objects.requireNonNullElse(xpPoints,0)+points;
+        int[] levels = {0,100,300,600,1000,1500,2200,3000,4000,5500,7500,10000};
+        level = 0;
+        while (level+1<levels.length && xpPoints>=levels[level+1]) level++;
+    }
+    public int dailyXp() {
+        return java.time.LocalDate.now().equals(lastStudied) ? java.util.Objects.requireNonNullElse(todayXp,0) : 0;
+    }
+    @JsonIgnore public String resetHash;
+    @JsonIgnore public String verifyHash;
+    @JsonIgnore public LocalDateTime resetExpires;
+    @JsonIgnore public LocalDateTime verifyExpires;
 
     @Column(nullable = false, unique = true)
     private String email;

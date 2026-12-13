@@ -149,7 +149,9 @@ public class TeachBackSession {
     }
 
     @jakarta.persistence.Transient
-    public String getStudySetId() { return null; }
+    public String getStudySetId() { return linkedSetId; }
+    private String linkedSetId;
+    public void setStudySetId(String value) { linkedSetId = value; }
     @jakarta.persistence.Transient
     public String getDifficultyLevel() { return "classmate"; }
 

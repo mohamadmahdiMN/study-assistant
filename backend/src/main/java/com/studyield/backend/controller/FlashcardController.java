@@ -108,7 +108,7 @@ public class FlashcardController {
         }
         ReviewFlashcardRequest req = new ReviewFlashcardRequest();
         req.setRating(rating);
-        return ResponseEntity.ok(flashcardService.reviewFlashcard(id, req.getRating()));
+        return ResponseEntity.ok(flashcardService.reviewFlashcard(id, req.getRating(), body != null && body.get("seconds") instanceof Number n ? n.intValue() : 0));
     }
 
     @DeleteMapping("/flashcards/{id}")

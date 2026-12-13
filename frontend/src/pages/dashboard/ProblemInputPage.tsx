@@ -1,3 +1,5 @@
+import api from '@/services/api';
+import { ENDPOINTS } from '@/config/api';
 import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -75,14 +77,27 @@ export function ProblemInputPage() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const [reading, setReading] = useState(false);
   const handleSolve = async () => {
     if (!problemText.trim() && !uploadedImage) return;
     clearError();
 
     const subjectVal = subject === 'autoDetect' ? undefined : t(`problemInput.subjects.${subject}`);
 
-    // If image uploaded, we'll pass it as imageUrl (in production, upload first)
-    const sessionId = await createAndSolve(problemText, subjectVal);
+    let input = problemText;
+    if (uploadedImage) {
+      setReading(true);
+      try {
+        const form = new FormData();
+        form.append('file', uploadedImage);
+        const result = await api.post(ENDPOINTS.content.extract, form, {headers:{'Content-Type':'multipart/form-data'}});
+        input += '\n' + result.data.text;
+      } catch {
+        useProblemSolverStore.setState({error:'Unable to read the image. Try another image or type the question.'});
+        return;
+      } finally { setReading(false); }
+    }
+    const sessionId = await createAndSolve(input.trim(), subjectVal);
     if (sessionId) {
       navigate(`/dashboard/problem-solver/solve/${sessionId}`);
     }
@@ -260,10 +275,10 @@ export function ProblemInputPage() {
           {/* Solve Button */}
           <Button
             onClick={handleSolve}
-            disabled={isLoading || (!problemText.trim() && !uploadedImage)}
+            disabled={reading || isLoading || (!problemText.trim() && !uploadedImage)}
             className="w-full h-12 text-base font-semibold"
           >
-            {isLoading ? (
+            {reading || isLoading ? (
               <>
                 <Spinner size="sm" className="mr-2" />
                 {t('problemInput.creatingSession')}

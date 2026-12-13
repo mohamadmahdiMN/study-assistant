@@ -1,11 +1,11 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffectEvent, useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import api from '@/services/api';
-import { ENDPOINTS, API_CONFIG } from '@/config/api';
+import { tokenStorage } from '@/services/auth';
+import { API_CONFIG } from '@/config/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { io, Socket } from 'socket.io-client';
@@ -89,7 +89,6 @@ export default function CollaborativeExamPage() {
   const [showChat, setShowChat] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const currentQuestion = questions[currentQuestionIndex];
 
@@ -97,14 +96,9 @@ export default function CollaborativeExamPage() {
   useEffect(() => {
     const url = new URL(API_CONFIG.baseURL, window.location.origin);
     const wsUrl = url.origin + '/exam-clone';
-    const token = localStorage.getItem('accessToken');
+    const token = tokenStorage.getAccessToken();
 
     console.log('[ExamClone] Connecting to:', wsUrl);
-
-    if (!token) {
-      setError('Not authenticated');
-      return;
-    }
 
     const newSocket = io(wsUrl, {
       path: '/socket.io',
@@ -113,7 +107,11 @@ export default function CollaborativeExamPage() {
     });
 
     newSocket.on('connect', () => {
-      console.log('Connected to exam-clone socket');
+      setSocket(newSocket);
+      if (joinCode) {
+        setPhase('joining');
+        newSocket.emit('join-session', {code:joinCode.toUpperCase(), nickname:user?.name || 'Player'});
+      }
     });
 
     newSocket.on('connect_error', (err) => {
@@ -129,8 +127,9 @@ export default function CollaborativeExamPage() {
       setPhase('lobby');
     });
 
-    newSocket.on('joined-session', ({ sessionId, status, hostId }) => {
+    newSocket.on('joined-session', ({ sessionId, status, hostId, code }) => {
       setSessionId(sessionId);
+      setSessionCode(code);
       setIsHost(hostId === user?.id);
       setPhase(status === 'in_progress' ? 'playing' : 'lobby');
     });
@@ -150,11 +149,11 @@ export default function CollaborativeExamPage() {
       setParticipants(leaderboard);
     });
 
-    newSocket.on('session-started', ({ questionIds }) => {
+    newSocket.on('session-started', ({ questions }) => {
       setPhase('playing');
       setCurrentQuestionIndex(0);
       setTimeLeft(30);
-      void fetchQuestions(questionIds);
+      setQuestions(questions);
     });
 
     newSocket.on('participant-finished', ({ userId, score, correctCount }) => {
@@ -176,15 +175,19 @@ export default function CollaborativeExamPage() {
 
     newSocket.on('error', ({ message }) => {
       setError(message);
+      setPhase(prev => prev === 'joining' ? 'idle' : prev);
     });
 
-    setSocket(newSocket);
-
+    newSocket.on('disconnect', () => {
+      setSocket(null);
+      setPhase('idle');
+      setError('Disconnected. Join a new session to continue.');
+    });
     return () => {
+      newSocket.removeAllListeners();
       newSocket.disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, user?.name, joinCode]);
 
   const handleJoinSession = useCallback(() => {
     if (!socket || !sessionCode) return;
@@ -196,49 +199,12 @@ export default function CollaborativeExamPage() {
     });
   }, [socket, sessionCode, nickname, user?.name]);
 
-  // Auto-join if code is provided
-  useEffect(() => {
-    if (socket?.connected && joinCode && phase === 'idle') {
-      handleJoinSession();
-    }
-  }, [socket?.connected, joinCode, phase, handleJoinSession]);
-
-  // Timer logic
-  useEffect(() => {
-    if (phase !== 'playing' || showResult) return;
-
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          // Time's up - auto-submit
-          handleSubmitAnswer();
-          return 30;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [phase, currentQuestionIndex, showResult]);
-
   // Scroll chat to bottom
   useEffect(() => {
     if (chatRef.current) {
       chatRef.current.scrollTop = chatRef.current.scrollHeight;
     }
   }, [chatMessages]);
-
-  const fetchQuestions = useCallback(async (questionIds: string[]) => {
-    try {
-      const { data } = await api.get(ENDPOINTS.examClone.questions(examCloneId!));
-      const filteredQuestions = data.filter((q: Question) => questionIds.includes(q.id));
-      setQuestions(filteredQuestions);
-    } catch (err) {
-      console.error('Failed to fetch questions:', err);
-    }
-  }, [examCloneId]);
 
   const handleCreateSession = async () => {
     if (!socket || !examCloneId) return;
@@ -255,51 +221,22 @@ export default function CollaborativeExamPage() {
   const handleStartSession = async () => {
     if (!socket || !sessionCode || !examCloneId) return;
 
-    try {
-      const { data } = await api.get(ENDPOINTS.examClone.questions(examCloneId));
-      const questionIds = data.slice(0, 10).map((q: Question) => q.id);
-      setQuestions(data.slice(0, 10));
-
-      socket.emit('start-session', { code: sessionCode, questionIds });
-    } catch (err) {
-      console.error('Failed to load questions:', err);
-      setError('Failed to load questions');
-    }
+    socket.emit('start-session', { code: sessionCode });
   };
 
   const handleSubmitAnswer = () => {
     if (!socket || !sessionCode || !currentQuestion) return;
 
-    let userAnswer = '';
-    let isCorrect = false;
-
-    // Handle different question types
-    if (currentQuestion.options && currentQuestion.options.length > 0) {
-      // MCQ with options
-      userAnswer = selectedAnswer !== null ? currentQuestion.options[selectedAnswer] : '';
-      isCorrect = userAnswer === currentQuestion.correctAnswer;
-    } else {
-      // Text answer (fill in blank, short answer, true/false without options)
-      userAnswer = textAnswer.trim();
-      // Case-insensitive comparison for text answers
-      isCorrect = userAnswer.toLowerCase() === currentQuestion.correctAnswer?.toLowerCase();
-    }
-
-    setLastAnswerCorrect(isCorrect);
+    if (showResult) return;
+    const answer = currentQuestion.options?.length
+      ? currentQuestion.options[selectedAnswer ?? -1] || '' : textAnswer.trim();
     setShowResult(true);
-
-    socket.emit('submit-answer', {
-      code: sessionCode,
-      questionId: currentQuestion.id,
-      answer: userAnswer,
-      isCorrect,
-      timeSpent: 30 - timeLeft,
+    socket.once('graded', ({ correct, correctAnswer, score }) => {
+      setLastAnswerCorrect(correct);
+      setMyScore(score);
+      setQuestions(prev => prev.map(q => q.id === currentQuestion.id ? {...q, correctAnswer} : q));
     });
-
-    if (isCorrect) {
-      const speedBonus = Math.max(50, 100 - (30 - timeLeft));
-      setMyScore((prev) => prev + speedBonus);
-    }
+    socket.emit('submit-answer', { code: sessionCode, questionId: currentQuestion.id, answer });
 
     // Move to next question after delay
     setTimeout(() => {
@@ -309,7 +246,7 @@ export default function CollaborativeExamPage() {
 
       if (currentQuestionIndex + 1 >= questions.length) {
         // Finished all questions
-        socket.emit('finish-session', { code: sessionCode });
+
         setPhase('finished');
       } else {
         setCurrentQuestionIndex((prev) => prev + 1);
@@ -317,6 +254,14 @@ export default function CollaborativeExamPage() {
       }
     }, 2000);
   };
+
+  const submitOnTimeout = useEffectEvent(() => handleSubmitAnswer());
+  useEffect(() => {
+    if (phase !== 'playing' || showResult) return;
+    if (timeLeft <= 0) { submitOnTimeout(); return; }
+    const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [phase, timeLeft, showResult]);
 
   const handleEndSession = () => {
     if (!socket || !sessionCode) return;
@@ -345,7 +290,7 @@ export default function CollaborativeExamPage() {
         {/* Header */}
         {phase !== 'playing' && (
           <button
-            onClick={() => navigate(`/dashboard/exam-clone/${examCloneId}`)}
+            onClick={() => navigate(examCloneId ? `/dashboard/exam-clone/${examCloneId}` : '/dashboard/exam-clone')}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -394,7 +339,7 @@ export default function CollaborativeExamPage() {
                 <Button
                   className="w-full bg-purple-500 hover:bg-purple-600"
                   onClick={handleJoinSession}
-                  disabled={phase === 'joining' || !nickname.trim()}
+                  disabled={!socket || phase === 'joining' || !nickname.trim()}
                 >
                   {phase === 'joining' ? (
                     <Loader2 className="w-5 h-5 mr-2 animate-spin" />
@@ -405,10 +350,11 @@ export default function CollaborativeExamPage() {
                 </Button>
               ) : (
                 <div className="space-y-3">
+                  {examCloneId && <>
                   <Button
                     className="w-full bg-purple-500 hover:bg-purple-600 h-14 text-base"
                     onClick={handleCreateSession}
-                    disabled={phase === 'joining' || !nickname.trim()}
+                    disabled={!socket || phase === 'joining' || !nickname.trim()}
                   >
                     {phase === 'joining' ? (
                       <Loader2 className="w-5 h-5 mr-2 animate-spin" />
@@ -427,6 +373,7 @@ export default function CollaborativeExamPage() {
                     </div>
                   </div>
 
+                  </>}
                   <div>
                     <label className="block text-sm font-medium mb-1.5 text-left">
                       {t('collaborativeExam.joinWithCode')}
@@ -442,7 +389,7 @@ export default function CollaborativeExamPage() {
                       />
                       <Button
                         onClick={handleJoinSession}
-                        disabled={!sessionCode || sessionCode.length !== 6 || !nickname.trim()}
+                        disabled={!socket || !sessionCode || sessionCode.length !== 6 || !nickname.trim()}
                       >
                         {t('collaborativeExam.join')}
                       </Button>
@@ -524,7 +471,7 @@ export default function CollaborativeExamPage() {
                 <Button
                   variant="outline"
                   className="flex-1"
-                  onClick={() => navigate(`/dashboard/exam-clone/${examCloneId}`)}
+                  onClick={() => navigate(examCloneId ? `/dashboard/exam-clone/${examCloneId}` : '/dashboard/exam-clone')}
                 >
                   {t('collaborativeExam.leave')}
                 </Button>
@@ -959,7 +906,7 @@ export default function CollaborativeExamPage() {
                 <Button
                   variant="outline"
                   className="flex-1"
-                  onClick={() => navigate(`/dashboard/exam-clone/${examCloneId}`)}
+                  onClick={() => navigate(examCloneId ? `/dashboard/exam-clone/${examCloneId}` : '/dashboard/exam-clone')}
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   {t('collaborativeExam.backToExam')}

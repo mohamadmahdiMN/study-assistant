@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ExamBookmarkRepository extends JpaRepository<ExamBookmark, UUID> {
+    void deleteByQuestion_ExamClone_Id(UUID examId);
     List<ExamBookmark> findByUser_IdOrderByCreatedAtDesc(UUID userId);
     Optional<ExamBookmark> findByUser_IdAndQuestion_Id(UUID userId, UUID questionId);
 }

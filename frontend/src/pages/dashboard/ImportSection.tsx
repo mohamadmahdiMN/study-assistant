@@ -1292,6 +1292,7 @@ export function ImportSection({ onCardsImported, studySetId }: ImportSectionProp
       await api.post(ENDPOINTS.contentSources.create, {
         studySetId,
         type: sourceData.type,
+        flashcardsGenerated: sourceData.flashcardsGenerated,
         title: sourceData.title,
         url: sourceData.url,
         fileName: sourceData.fileName,

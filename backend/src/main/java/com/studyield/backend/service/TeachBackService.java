@@ -29,6 +29,8 @@ public class TeachBackService {
     private final UserRepository userRepository;
     private final OpenRouterAiService openRouterAiService;
 
+    @org.springframework.beans.factory.annotation.Autowired private StudySetService studySets;
+
     public TeachBackService(TeachBackSessionRepository teachBackSessionRepository, UserRepository userRepository, OpenRouterAiService openRouterAiService) {
         this.teachBackSessionRepository = teachBackSessionRepository;
         this.userRepository = userRepository;
@@ -71,6 +73,13 @@ public class TeachBackService {
             reference = reference.substring(0, 12000);
         }
 
+        if (req.getStudySetId()!=null) {
+            var set = studySets.getStudySet(req.getStudySetId());
+            if (reference == null || reference.isBlank()) {
+                reference = OpenRouterAiService.truncate(set.getFlashcards().stream()
+                        .map(card -> card.getFront()+" "+card.getBack()).collect(java.util.stream.Collectors.joining("\n")),12000);
+            }
+        }
         // Never pre-fill the explanation: the student writes it in step 1.
         TeachBackSession session = TeachBackSession.builder()
                 .user(user)
@@ -79,6 +88,7 @@ public class TeachBackService {
                 .referenceContent((reference == null || reference.isBlank()) ? null : reference)
                 .status("pending")
                 .build();
+        if (req.getStudySetId()!=null) session.setStudySetId(req.getStudySetId().toString());
 
         return Objects.requireNonNull(teachBackSessionRepository.save(session));
     }
