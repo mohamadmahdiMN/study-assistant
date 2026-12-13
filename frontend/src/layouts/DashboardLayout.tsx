@@ -63,7 +63,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-[55] lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -71,8 +71,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed left-0 top-0 h-full w-64 bg-card border-r border-border z-50 flex flex-col transform transition-transform duration-200 lg:transform-none',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          'fixed left-0 top-0 h-full w-64 bg-card border-r border-border z-[60] flex flex-col transform transition-transform duration-200 lg:transform-none',
+          sidebarOpen ? 'translate-x-0' : 'invisible lg:visible -translate-x-full lg:translate-x-0'
         )}
       >
         {/* Logo */}
@@ -83,14 +83,15 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-2 hover:bg-muted rounded-lg"
+            aria-label={t('common.close')}
+            className="lg:hidden p-3 hover:bg-muted rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrollable area: nav + bottom items */}
-        <div className="flex-1 flex flex-col overflow-y-auto">
+        <div className="flex-1 flex flex-col overflow-y-auto overscroll-contain">
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-1">
             {sidebarItems.map((item) => {
@@ -152,7 +153,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Mobile menu button */}
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 hover:bg-muted rounded-lg"
+              aria-label={t('header.toggleMenu')}
+              className="lg:hidden p-3 hover:bg-muted rounded-lg"
             >
               <Menu className="w-5 h-5" />
             </button>

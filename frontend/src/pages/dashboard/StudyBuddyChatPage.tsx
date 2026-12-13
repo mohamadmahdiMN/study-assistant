@@ -96,7 +96,7 @@ export function StudyBuddyChatPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto flex flex-col h-[calc(100vh-8rem)]">
+      <div className="max-w-3xl mx-auto flex flex-col h-[calc(100dvh-8rem)]">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

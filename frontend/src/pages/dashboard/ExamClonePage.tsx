@@ -129,7 +129,7 @@ export default function ExamClonePage() {
     <DashboardLayout>
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-8">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
@@ -154,7 +154,7 @@ export default function ExamClonePage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <button
             onClick={() => navigate('/dashboard/exam-clone/review-queue')}
-            className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-amber-500/50 transition-all group"
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-card border border-border rounded-xl hover:border-amber-500/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
               <Brain className="w-5 h-5 text-amber-500" />
@@ -169,7 +169,7 @@ export default function ExamClonePage() {
 
           <button
             onClick={() => navigate('/dashboard/exam-clone/bookmarks')}
-            className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-blue-500/50 transition-all group"
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-card border border-border rounded-xl hover:border-blue-500/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
               <BookOpen className="w-5 h-5 text-blue-500" />
@@ -182,7 +182,7 @@ export default function ExamClonePage() {
 
           <button
             onClick={() => navigate('/dashboard/exam-clone/badges')}
-            className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-yellow-500/50 transition-all group"
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-card border border-border rounded-xl hover:border-yellow-500/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center group-hover:bg-yellow-500/20 transition-colors">
               <Target className="w-5 h-5 text-yellow-500" />
@@ -193,7 +193,7 @@ export default function ExamClonePage() {
             </div>
           </button>
           <button onClick={() => navigate('/dashboard/exam-clone/leaderboard')}
-            className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-purple-500/50 text-sm font-medium">
+            className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-card border border-border rounded-xl hover:border-purple-500/50 text-sm font-medium">
             <BarChart3 className="w-5 h-5 text-purple-500" />{t('leaderboardPage.title')}
           </button>
         </div>

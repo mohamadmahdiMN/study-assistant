@@ -63,7 +63,7 @@ export function StudyHeatmap({ data, weeks = 52 }: StudyHeatmapProps) {
   }, [data, weeks, t]);
 
   return (
-    <div className="relative">
+    <div className="relative min-w-max whitespace-nowrap">
       {/* Month labels */}
       <div className="flex ml-8 mb-1 text-[10px] text-muted-foreground">
         {monthLabels.map((m, i) => (

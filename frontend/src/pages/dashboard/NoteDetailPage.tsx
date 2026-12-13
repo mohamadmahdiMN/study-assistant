@@ -669,7 +669,7 @@ export function NoteDetailPage() {
               {/* Social Share */}
               <div>
                 <label className="block text-sm font-medium mb-2">{t('noteDetail.shareModal.shareToSocial')}</label>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   <button
                     onClick={handleShareWhatsApp}
                     className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 transition-colors"

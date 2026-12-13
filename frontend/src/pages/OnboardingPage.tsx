@@ -835,7 +835,7 @@ function SetupWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50/50 via-emerald-50/30 to-teal-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex flex-col">
+    <div className="min-h-screen overflow-x-clip bg-gradient-to-br from-green-50/50 via-emerald-50/30 to-teal-50/40 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-2">
@@ -891,7 +891,7 @@ function SetupWizard() {
                     <h2 className="text-2xl md:text-3xl font-black mb-2">{t('onboarding.education.title')}</h2>
                     <p className="text-muted-foreground">{t('onboarding.education.description')}</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {EDUCATION_LEVELS.map((level) => (
                       <button
                         key={level.id}

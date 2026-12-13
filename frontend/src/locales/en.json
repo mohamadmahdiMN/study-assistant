@@ -97,7 +97,7 @@
     "badge": "AI-Powered Study Platform",
     "titleLine1": "Drop Notes,",
     "titleLine2": "Ace Any Exam.",
-    "description": "Upload PDFs, docs, or handwritten notes Ã¢â‚¬â€ AI generates <strong>flashcards, quizzes & concept maps</strong> in seconds. Review with spaced repetition, solve problems step-by-step, and level up with XP.",
+    "description": "Upload PDFs, docs, or handwritten notes. AI generates <strong>flashcards, quizzes & concept maps</strong> in seconds. Review with spaced repetition, solve problems step-by-step, and level up with XP.",
     "startLearningFree": "Start Learning Free",
     "watchDemo": "See How It Works",
     "highlights": {
@@ -3103,7 +3103,7 @@
       "engineering": "Engineering",
       "other": "Other"
     },
-    "textPlaceholder": "Type or paste your problem here... e.g., 'Solve for x: 2xÃ‚Â² + 5x - 3 = 0' or 'Find the derivative of f(x) = sin(xÃ‚Â²)'",
+    "textPlaceholder": "Type or paste your problem here... e.g., 'Solve for x: 2x² + 5x - 3 = 0' or 'Find the derivative of f(x) = sin(x²)'",
     "dragDrop": "Drag & drop an image or",
     "clickToUpload": "click to upload",
     "fileTypes": "PNG, JPG, WEBP up to 20MB",

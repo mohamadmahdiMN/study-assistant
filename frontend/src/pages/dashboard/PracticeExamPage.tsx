@@ -406,8 +406,8 @@ export default function PracticeExamPage() {
       <div className="min-h-screen bg-background flex flex-col">
         {/* Header */}
         <div className="sticky top-0 bg-background/95 backdrop-blur border-b border-border z-10">
-          <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap gap-2 items-center justify-between">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
               {/* Exit Button */}
               <Button
                 variant="ghost"
@@ -436,7 +436,7 @@ export default function PracticeExamPage() {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
               {/* Pomodoro Toggle */}
               <Button
                 variant="ghost"
@@ -747,7 +747,7 @@ export default function PracticeExamPage() {
             </p>
 
             {/* Stats */}
-            <div className="grid grid-cols-4 gap-4 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
               <div className="p-4 bg-green-500/10 rounded-xl">
                 <p className="text-2xl font-bold text-green-500">{results.correct}</p>
                 <p className="text-xs text-muted-foreground">{t('practiceExam.correct')}</p>
@@ -794,7 +794,7 @@ export default function PracticeExamPage() {
     return (
       <div className="min-h-screen bg-background">
         <div className="sticky top-0 bg-background/95 backdrop-blur border-b border-border z-10">
-          <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap gap-2 items-center justify-between">
             <h1 className="font-semibold">{t('practiceExam.answerReview')}</h1>
             <Button variant="outline" size="sm" onClick={() => setExamState('results')}>
               <ArrowLeft className="w-4 h-4 mr-2" />

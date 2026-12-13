@@ -139,9 +139,9 @@ export function AboutPage() {
         {/* Story */}
         <section className="py-20">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+            <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <motion.div
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
@@ -156,14 +156,14 @@ export function AboutPage() {
 
               {/* What We Offer */}
               <motion.div
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: 0.2 }}
-                className="bg-card border-2 border-border rounded-2xl p-8"
+                className="bg-card border-2 border-border rounded-2xl p-4 sm:p-8"
               >
                 <h3 className="text-xl font-black mb-6">{t('about.whatWeOffer')}</h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
                   {features.map((feature, index) => (
                     <motion.div
                       key={index}

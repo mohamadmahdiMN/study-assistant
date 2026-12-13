@@ -195,7 +195,7 @@ export function DeepResearchPage() {
           className="bg-card rounded-2xl border border-border p-6 mb-6"
         >
           <label className="block text-sm font-medium mb-3">{t('deepResearch.sources')}</label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2 sm:gap-3">
             {[
               { key: 'documents', label: t('deepResearch.userDocuments'), icon: BookOpen },
               { key: 'web', label: t('deepResearch.webSearch'), icon: Globe },
@@ -206,7 +206,7 @@ export function DeepResearchPage() {
                 <button
                   key={src.key}
                   onClick={() => toggleSource(src.key)}
-                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
+                  className={`flex min-[440px]:flex-col items-center gap-2 py-3 px-3 min-[440px]:px-1 sm:p-4 rounded-xl border transition-all ${
                     active
                       ? 'border-green-500/50 bg-green-500/5 text-green-600'
                       : 'border-border hover:border-muted-foreground/30 text-muted-foreground'
@@ -228,12 +228,12 @@ export function DeepResearchPage() {
           className="bg-card rounded-2xl border border-border p-6 mb-6"
         >
           <label className="block text-sm font-medium mb-3">{t('deepResearch.researchDepth')}</label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2 sm:gap-3">
             {DEPTH_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setDepth(opt.value)}
-                className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${
+                className={`flex min-[440px]:flex-col items-center gap-2 py-3 px-3 min-[440px]:px-1 sm:p-4 rounded-xl border transition-all ${
                   depth === opt.value
                     ? opt.style
                     : 'border-border hover:border-muted-foreground/30'
@@ -241,7 +241,7 @@ export function DeepResearchPage() {
               >
                 <opt.icon className={`w-5 h-5 ${depth === opt.value ? opt.iconStyle : 'text-muted-foreground'}`} />
                 <span className={`text-sm font-medium ${depth === opt.value ? '' : 'text-muted-foreground'}`}>{t(opt.labelKey)}</span>
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                <span className="text-xs text-muted-foreground max-[439px]:ml-auto flex flex-wrap justify-center items-center gap-1">
                   <Clock className="w-3 h-3" />
                   {t(opt.descKey)}
                 </span>
@@ -258,7 +258,7 @@ export function DeepResearchPage() {
           className="bg-card rounded-2xl border border-border p-6 mb-6"
         >
           <label className="block text-sm font-medium mb-3">{t('deepResearch.outputFormat')}</label>
-          <div className="flex gap-3">
+          <div className="grid sm:grid-cols-3 gap-2">
             {OUTPUT_FORMATS.map((fmt) => (
               <button
                 key={fmt.value}

@@ -197,3 +197,37 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+
+/* Narrow screens and touch keyboards */
+@media (max-width: 767px) {
+  #root {
+    overflow-wrap: anywhere;
+  }
+
+  .min-h-screen { min-height: 100dvh; }
+  .h-screen { height: 100dvh; }
+  .flex > :where(.flex-1, input, textarea, select) { min-width: 0; }
+  input:not([type="checkbox"], [type="radio"]), textarea, select { font-size: 16px; }
+  main :is(pre, .katex-display) { max-width: 100%; overflow-x: auto; }
+  main table:not(.overflow-x-auto > table) { display: block; overflow-x: auto; }
+  .fixed.bottom-0 { padding-bottom: env(safe-area-inset-bottom); }
+  .fixed.inset-0:has(> .bg-card) { overflow-y: auto; }
+}
+
+@media (max-width: 639px) {
+  h1.text-5xl { font-size: clamp(2rem, 9vw, 3rem); }
+  main .bg-card.p-6, main .bg-card.p-8 { padding: 1rem; }
+  main .inline-flex.whitespace-nowrap:not(.w-10) {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+    min-height: 2.75rem;
+    padding-inline: .75rem;
+  }
+  main .inline-flex > svg { flex-shrink: 0; }
+  main .flex.justify-between:has(> h1, > div > h1) { flex-wrap: wrap; gap: .75rem; }
+}
+
+@media (hover: none) {
+  .group .group-hover\:opacity-100 { opacity: 1; }
+}

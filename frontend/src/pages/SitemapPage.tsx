@@ -208,7 +208,7 @@ export function SitemapPage() {
         {/* Sitemap Grid */}
         <section className="py-12">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
               {sitemapData.map((section, index) => (
                 <motion.div
                   key={section.title}
@@ -217,7 +217,7 @@ export function SitemapPage() {
                   transition={{ duration: 0.5, delay: 0.2 + index * 0.1 }}
                   className="group"
                 >
-                  <div className="bg-card border-2 border-border hover:border-primary/30 rounded-2xl p-6 h-full transition-all duration-300 hover:shadow-lg">
+                  <div className="bg-card border-2 border-border hover:border-primary/30 rounded-2xl p-4 sm:p-6 h-full transition-all duration-300 hover:shadow-lg">
                     <div className="flex items-center gap-4 mb-6">
                       <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${section.color} flex items-center justify-center shadow-lg`}>
                         <section.icon className="w-6 h-6 text-white" />
@@ -239,7 +239,7 @@ export function SitemapPage() {
                                 {link.name}
                               </span>
                               {link.description && (
-                                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                                <p className="text-xs text-muted-foreground mt-0.5 sm:truncate">
                                   {link.description}
                                 </p>
                               )}

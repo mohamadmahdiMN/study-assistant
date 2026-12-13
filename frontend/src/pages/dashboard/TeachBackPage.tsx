@@ -181,7 +181,7 @@ export function TeachBackPage() {
             <Sparkles className="w-4 h-4 text-violet-500" />
             <span className="text-sm font-semibold">The Feynman Technique</span>
           </div>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { step: '1', title: 'Pick Topic', desc: 'Choose what to master', color: 'violet' },
               { step: '2', title: 'Explain It', desc: 'Teach it in your words', color: 'purple' },

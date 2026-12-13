@@ -385,7 +385,7 @@ export default function CollaborativeExamPage() {
                         onChange={(e) => setSessionCode(e.target.value.toUpperCase().slice(0, 6))}
                         placeholder="ABCDEF"
                         maxLength={6}
-                        className="flex-1 text-center text-lg font-mono tracking-[0.3em] px-4 py-2.5 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                        className="min-w-0 flex-1 text-center text-lg font-mono tracking-[0.3em] px-4 py-2.5 bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
                       />
                       <Button
                         onClick={handleJoinSession}
@@ -930,7 +930,7 @@ export default function CollaborativeExamPage() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
-            className="fixed right-4 bottom-4 w-80 bg-card border border-border rounded-xl shadow-lg overflow-hidden z-50"
+            className="fixed right-4 bottom-4 w-80 max-w-[calc(100%-2rem)] max-h-[85dvh] overflow-y-auto bg-card border border-border rounded-xl shadow-lg overflow-hidden z-50"
           >
             <div className="flex items-center justify-between p-3 border-b border-border">
               <span className="text-sm font-medium">{t('collaborativeExam.chat')}</span>

@@ -212,7 +212,7 @@ export function AnalyticsPage() {
           className="grid grid-cols-2 lg:grid-cols-4 gap-4"
         >
           <div className="bg-card border border-border rounded-xl p-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3">
               <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-blue-500" />
               </div>
@@ -223,7 +223,7 @@ export function AnalyticsPage() {
             </div>
           </div>
           <div className="bg-card border border-border rounded-xl p-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3">
               <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
                 <BookOpen className="w-5 h-5 text-green-500" />
               </div>
@@ -234,7 +234,7 @@ export function AnalyticsPage() {
             </div>
           </div>
           <div className="bg-card border border-border rounded-xl p-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3">
               <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
                 <FileQuestion className="w-5 h-5 text-purple-500" />
               </div>
@@ -245,7 +245,7 @@ export function AnalyticsPage() {
             </div>
           </div>
           <div className="bg-card border border-border rounded-xl p-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center text-center sm:text-start gap-2 sm:gap-3">
               <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
                 <Target className="w-5 h-5 text-amber-500" />
               </div>

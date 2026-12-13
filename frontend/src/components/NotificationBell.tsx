@@ -128,7 +128,7 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden"
+            className="fixed inset-x-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
@@ -153,7 +153,7 @@ export function NotificationBell() {
             </div>
 
             {/* Notifications list */}
-            <div className="max-h-[400px] overflow-y-auto">
+            <div className="max-h-[min(400px,calc(100dvh-12rem))] overflow-y-auto">
               {isLoading && notifications.length === 0 ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />

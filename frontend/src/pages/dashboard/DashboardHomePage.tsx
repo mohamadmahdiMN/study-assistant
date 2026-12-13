@@ -109,9 +109,9 @@ function StatCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay }}
-      className="bg-card border border-border rounded-xl p-5"
+      className="bg-card border border-border rounded-xl p-3 sm:p-5"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-start">
         <div className={`w-12 h-12 rounded-xl ${color} flex items-center justify-center`}>
           <Icon className="w-6 h-6" />
         </div>
@@ -159,7 +159,7 @@ function ContinueStudyCard({ studySet, dueCount }: { studySet: StudySet; dueCoun
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20 rounded-xl p-5"
+      className="bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20 rounded-xl p-3 sm:p-5"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">

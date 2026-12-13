@@ -34,7 +34,7 @@ export function LanguageSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-40 bg-card border border-border rounded-lg shadow-lg z-50">
+        <div className="absolute right-0 top-full mt-2 w-40 max-sm:translate-x-8 max-h-[60dvh] overflow-y-auto bg-card border border-border rounded-lg shadow-lg z-50">
           <div className="p-1">
             {supportedLanguages.map((lang) => (
               <button

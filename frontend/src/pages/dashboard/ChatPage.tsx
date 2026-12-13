@@ -216,7 +216,10 @@ export function ChatPage() {
   const [streamingContent, setStreamingContent] = useState('');
   const [streamingCitations, setStreamingCitations] = useState<Citation[]>([]);
   const [activeCitation, setActiveCitation] = useState<{ citation: Citation; index: number } | null>(null);
-  const [showSidebar, setShowSidebar] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  const closeMobileSidebar = () => {
+    if (!window.matchMedia('(min-width: 768px)').matches) setShowSidebar(false);
+  };
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [sidebarLoading, setSidebarLoading] = useState(true);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -286,6 +289,7 @@ export function ChatPage() {
   }, []);
 
   const handleNewConversation = async () => {
+    closeMobileSidebar();
     setCurrentConversation(null);
     setMessages([]);
     setActiveCitation(null);
@@ -294,6 +298,7 @@ export function ChatPage() {
   };
 
   const handleSelectConversation = (conv: Conversation) => {
+    closeMobileSidebar();
     navigate(`/dashboard/chat?id=${conv.id}`, { replace: true });
   };
 
@@ -440,18 +445,22 @@ export function ChatPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex h-[calc(100vh-7rem)] -m-4 lg:-m-6">
-        {/* Conversation Sidebar */}
+      <div className="relative flex h-[calc(100dvh-4rem)] -m-4 lg:-m-6">
+        <button hidden={!showSidebar} aria-label={t('common.close')} onClick={() => setShowSidebar(false)}
+          className="absolute inset-0 z-10 bg-black/30 md:hidden" />
         <AnimatePresence>
           {showSidebar && (
             <motion.div
               initial={{ width: 0, opacity: 0 }}
               animate={{ width: 280, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
-              className="border-r border-border bg-card flex flex-col overflow-hidden flex-shrink-0"
+              className="absolute inset-y-0 left-0 z-20 md:static md:z-auto max-w-full shadow-xl md:shadow-none border-r border-border bg-card flex flex-col overflow-hidden flex-shrink-0"
             >
               {/* Sidebar Header */}
               <div className="p-3 border-b border-border flex items-center gap-2">
+                <button className="p-2 md:hidden" aria-label={t('common.close')} onClick={() => setShowSidebar(false)}>
+                  <X className="w-5 h-5" />
+                </button>
                 <Button
                   onClick={handleNewConversation}
                   size="sm"
@@ -516,11 +525,13 @@ export function ChatPage() {
         {/* Main Chat Area */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Chat Header */}
-          <div className="h-12 border-b border-border flex items-center px-4 gap-3 bg-card/50">
+          <div className="h-12 shrink-0 border-b border-border flex items-center px-4 gap-3 bg-card/50">
             <Button
               variant="ghost"
               size="sm"
               className="h-8 w-8 p-0"
+              aria-label={t('chat.chatHistory')}
+              aria-expanded={showSidebar}
               onClick={() => setShowSidebar(!showSidebar)}
             >
               <ChevronDown className={`w-4 h-4 transition-transform ${showSidebar ? 'rotate-90' : '-rotate-90'}`} />
@@ -541,7 +552,7 @@ export function ChatPage() {
               </div>
             ) : messages.length === 0 && !streamingContent ? (
               /* Empty State */
-              <div className="flex flex-col items-center justify-center h-full text-center max-w-lg mx-auto">
+              <div className="flex flex-col items-center justify-center min-h-full text-center max-w-lg mx-auto">
                 <motion.div
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -645,7 +656,7 @@ export function ChatPage() {
           </AnimatePresence>
 
           {/* Input Area */}
-          <div className="border-t border-border p-4 bg-card/50">
+          <div className="border-t border-border p-2 sm:p-4 bg-card/50">
             <div className="max-w-3xl mx-auto">
               {/* Attached Files Preview */}
               {attachedFiles.length > 0 && (
@@ -687,7 +698,7 @@ export function ChatPage() {
                 >
                   <Paperclip className="w-5 h-5" />
                 </Button>
-                <div className="flex-1 relative">
+                <div className="flex-1 min-w-0 relative">
                   <textarea
                     ref={inputRef}
                     value={input}

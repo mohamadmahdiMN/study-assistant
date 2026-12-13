@@ -827,7 +827,7 @@ export function QuizPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto min-h-[calc(100vh-120px)] flex flex-col">
+      <div className="max-w-3xl mx-auto min-h-[calc(100dvh-120px)] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <button

@@ -112,7 +112,7 @@ export function ProblemInputPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
@@ -124,7 +124,7 @@ export function ProblemInputPage() {
                 {t('problemInput.subtitle')}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:gap-2 max-sm:[&>button]:flex-col max-sm:[&>button]:gap-1 max-sm:[&>button]:h-auto max-sm:[&>button]:px-1 max-sm:[&_svg]:mr-0">
               <Button
                 variant="outline"
                 onClick={() => navigate('/dashboard/problem-solver/bookmarks')}
@@ -248,17 +248,17 @@ export function ProblemInputPage() {
           />
 
           {/* Action Buttons Row */}
-          <div className="flex items-center gap-3 mb-6">
+          <div className="grid grid-cols-2 sm:flex gap-2 mb-6">
             <button
               onClick={() => navigate('/dashboard/problem-solver/camera')}
-              className="flex items-center gap-2 px-4 py-2.5 bg-muted/50 rounded-xl text-sm font-medium hover:bg-muted transition-colors border border-border"
+              className="flex items-center justify-center gap-2 px-2 sm:px-4 py-2.5 bg-muted/50 rounded-xl text-sm font-medium hover:bg-muted transition-colors border border-border"
             >
               <Camera className="w-4 h-4 text-blue-500" />
               {t('problemInput.scan')}
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 px-4 py-2.5 bg-muted/50 rounded-xl text-sm font-medium hover:bg-muted transition-colors border border-border"
+              className="flex items-center justify-center gap-2 px-2 sm:px-4 py-2.5 bg-muted/50 rounded-xl text-sm font-medium hover:bg-muted transition-colors border border-border"
             >
               <ImageIcon className="w-4 h-4 text-green-500" />
               {t('problemInput.image')}

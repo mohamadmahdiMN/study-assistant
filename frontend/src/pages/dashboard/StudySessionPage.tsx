@@ -286,7 +286,7 @@ export function StudySessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto h-[calc(100vh-120px)] flex flex-col">
+      <div className="max-w-3xl mx-auto min-h-[calc(100dvh-120px)] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <button
@@ -394,7 +394,7 @@ export function StudySessionPage() {
                     onClick={prevCard}
                     disabled={currentStudyIndex === 0}
                     className={cn(
-                      'flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border transition-all text-sm',
+                      'flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-lg border border-border transition-all text-sm',
                       currentStudyIndex === 0
                         ? 'opacity-40 cursor-not-allowed'
                         : 'hover:bg-muted'
@@ -430,7 +430,7 @@ export function StudySessionPage() {
                     onClick={nextCard}
                     disabled={currentStudyIndex >= studyQueue.length - 1}
                     className={cn(
-                      'flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border transition-all text-sm',
+                      'flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-lg border border-border transition-all text-sm',
                       currentStudyIndex >= studyQueue.length - 1
                         ? 'opacity-40 cursor-not-allowed'
                         : 'hover:bg-muted'
@@ -446,7 +446,7 @@ export function StudySessionPage() {
                   <p className="text-center text-xs text-muted-foreground">
                     {(isFlipped || clozeRevealed) ? t('studySession.rateRecall') : t('studySession.tapCardThenRate')}
                   </p>
-                  <div className="flex justify-center gap-1.5">
+                  <div className="flex flex-wrap justify-center gap-1.5">
                     {qualityRatings.map((rating) => {
                       const bgColors: Record<number, string> = {
                         1: 'bg-red-500',

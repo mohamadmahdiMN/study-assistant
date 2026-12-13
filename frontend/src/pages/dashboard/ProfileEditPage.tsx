@@ -244,7 +244,7 @@ export function ProfileEditPage() {
           className="bg-card rounded-2xl border border-border p-6 mb-6"
         >
           <label className="block text-sm font-medium mb-3">{t('profileEditPage.educationLevel')}</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid min-[400px]:grid-cols-2 sm:grid-cols-3 gap-2">
             {EDUCATION_LEVEL_IDS.map((id) => (
               <button
                 key={id}

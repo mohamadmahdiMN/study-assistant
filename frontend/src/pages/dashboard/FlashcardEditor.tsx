@@ -291,7 +291,7 @@ export const FlashcardEditor = forwardRef<FlashcardEditorRef, FlashcardEditorPro
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex-1 sm:flex-none flex items-center justify-center sm:justify-start gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
+                className={`flex-1 sm:flex-none flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 px-1 sm:px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === tab.key
                     ? 'border-green-500 text-green-600 dark:text-green-400 bg-green-500/5'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
@@ -403,7 +403,7 @@ export const FlashcardEditor = forwardRef<FlashcardEditorRef, FlashcardEditorPro
 
         {/* ═══════════ Card List ═══════════ */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-2 items-center justify-between">
             <h3 className="text-sm font-semibold">
               {t('flashcardEditor.cards')}{' '}
               <span className="text-muted-foreground font-normal">
