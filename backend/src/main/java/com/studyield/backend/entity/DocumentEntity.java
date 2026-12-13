@@ -10,7 +10,7 @@ public class DocumentEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-    @Lob @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(length = org.hibernate.Length.LONG32) @com.fasterxml.jackson.annotation.JsonIgnore
     public byte[] original;
     public String sourceKind;
     public Integer flashcardsGenerated;
@@ -39,7 +39,7 @@ public class DocumentEntity {
     @Column(columnDefinition = "TEXT")
     private String extractedText;
 
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(length = org.hibernate.Length.LONG32)
     private String structuredDataJson;
 
     private LocalDateTime createdAt;

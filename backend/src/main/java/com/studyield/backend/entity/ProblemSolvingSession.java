@@ -11,9 +11,9 @@ public class ProblemSolvingSession {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
     public Integer hintCount;
-    @com.fasterxml.jackson.annotation.JsonIgnore @Column(columnDefinition="LONGTEXT")
+    @com.fasterxml.jackson.annotation.JsonIgnore @Column(length = org.hibernate.Length.LONG32)
     public String messagesJson;
-    @com.fasterxml.jackson.annotation.JsonIgnore @Column(columnDefinition="LONGTEXT")
+    @com.fasterxml.jackson.annotation.JsonIgnore @Column(length = org.hibernate.Length.LONG32)
     public String practiceJson;
 
     @ManyToOne(fetch = FetchType.LAZY)

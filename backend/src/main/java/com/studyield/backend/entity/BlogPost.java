@@ -17,7 +17,7 @@ public class BlogPost {
     @Column(nullable = false)
     private String title;
 
-    @Column(columnDefinition = "LONGTEXT", nullable = false)
+    @Column(length = org.hibernate.Length.LONG32, nullable = false)
     private String content;
 
     @Column(columnDefinition = "TEXT")

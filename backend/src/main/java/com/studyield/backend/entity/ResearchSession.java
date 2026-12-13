@@ -28,7 +28,7 @@ public class ResearchSession {
     @Column(columnDefinition = "TEXT")
     private String resultsJson;
 
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(length = org.hibernate.Length.LONG32)
     private String synthesizedReport;
 
     private LocalDateTime createdAt;

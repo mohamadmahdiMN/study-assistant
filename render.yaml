@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: study-assistant-mn
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/blog
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DB_SSL
+        value: disable
+      - key: DB_HOST
+        fromDatabase:
+          name: study-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: study-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: study-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: study-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: study-db
+          property: password
+databases:
+  - name: study-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []

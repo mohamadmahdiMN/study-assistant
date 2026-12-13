@@ -29,7 +29,7 @@ public class ExamClone {
     private Integer totalQuestions = 0;
     private String difficultyLevel = "medium";
 
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(length = org.hibernate.Length.LONG32)
     private String fullExamStructureJson;
 
     private LocalDateTime createdAt;
