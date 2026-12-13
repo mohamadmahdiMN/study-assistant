@@ -45,6 +45,7 @@ export function LoginPage() {
   const { login, register, googleLogin, appleLogin } = useAuth();
   const localPreview = import.meta.env.DEV && API_CONFIG.baseURL === '/api'
     && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const demoEnabled = localPreview || import.meta.env.VITE_DEMO_LOGIN === 'true';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -171,7 +172,7 @@ export function LoginPage() {
     setError(null);
 
     try {
-      if (import.meta.env.DEV && localPreview && testAccount) {
+      if (demoEnabled && testAccount) {
         const key = 'learnyx.localTestAccount';
         const existing = localStorage.getItem(key);
         const [address, secret] = existing
@@ -368,7 +369,7 @@ export function LoginPage() {
                   t('auth.login.signIn')
                 )}
               </Button>
-              {localPreview && (
+              {demoEnabled && (
                 <Button
                   type="button"
                   variant="outline"

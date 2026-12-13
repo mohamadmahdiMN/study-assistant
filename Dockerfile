@@ -3,6 +3,7 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
+ARG VITE_DEMO_LOGIN=false
 RUN npm run build && npm prune --omit=dev
 
 FROM maven:3.9-eclipse-temurin-21 AS api
